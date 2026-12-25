@@ -1,5 +1,6 @@
 // PASS-30-PROFILE-VIEW (editorial)
 import Link from 'next/link';
+import MatchScanner from '../../components/scan/MatchScanner';
 import { redirect } from 'next/navigation';
 import { getCurrentPlayer, PLATFORM_LABELS } from '@/lib/player';
 import { getPlayerStats } from '@/lib/stats';
@@ -8,7 +9,7 @@ import { signOut } from '../actions/auth';
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: { saved?: string; welcome?: string };
+  searchParams: { saved?: string; welcome?: string; view?: string };
 }) {
   const player = await getCurrentPlayer();
   if (!player) redirect('/signin');
@@ -103,6 +104,8 @@ export default async function ProfilePage({
             Edit profile →
           </Link>
         </div>
+
+        <MatchScanner key={player.id} playerId={player.id} initialInsights={searchParams.view === 'insights'} />
 
         {player.bio && (
           <div className="pf-bio">

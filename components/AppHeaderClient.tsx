@@ -53,7 +53,7 @@ export default function AppHeaderClient({
           border-bottom: 1px solid transparent;
           transition: border-color 0.2s ease;
         }
-        .ah[data-expanded="true"] {
+        .ah[data-expanded=true] {
           border-bottom-color: hsl(var(--ink));
         }
         .ah-inner {
@@ -65,7 +65,7 @@ export default function AppHeaderClient({
           align-items: center;
           gap: 20px;
         }
-        .ah[data-minimal="true"] .ah-inner {
+        .ah[data-minimal=true] .ah-inner {
           justify-content: center;
         }
 
@@ -191,8 +191,8 @@ export default function AppHeaderClient({
         }
         .ah-signin:hover { color: hsl(var(--accent)); }
 
-        .ah[data-minimal="true"] .ah-nav,
-        .ah[data-minimal="true"] .ah-right {
+        .ah[data-minimal=true] .ah-nav,
+        .ah[data-minimal=true] .ah-right {
           opacity: 0;
           pointer-events: none;
         }

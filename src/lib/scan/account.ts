@@ -14,7 +14,6 @@ type Row = {
   revision: number;
 };
 
-const table = 'player_match_scans';
 const fields = 'player_id,scanned_at,report,played_on,self_index,minutes,revision';
 const pageSize = 200;
 export class ScanConflict extends Error {}
@@ -86,7 +85,8 @@ const details = (scan: Scan) => ({
   minutes: scan.minutes ?? null,
 });
 
-export function accountScans(client: SupabaseClient, playerId: string) {
+export function accountScans(client: SupabaseClient, playerId: string, testing = false) {
+  const table = testing ? 'player_sample_scans' : 'player_match_scans';
   const owned = () => client.from(table).select(fields).eq('player_id', playerId);
   async function list() {
     const result: Saved[] = [];
@@ -148,5 +148,14 @@ export function accountScans(client: SupabaseClient, playerId: string) {
     if (data.length !== 1) throw new ScanConflict();
     return decode(data[0], playerId);
   }
-  return { list, add, change };
+  async function clearSamples(ids: number[]) {
+    if (!testing) throw new Error('Only test records can be cleared');
+    const { error } = await client
+      .from('player_sample_scans')
+      .delete()
+      .eq('player_id', playerId)
+      .in('scanned_at', ids);
+    if (error) throw error;
+  }
+  return { list, add, change, clearSamples };
 }

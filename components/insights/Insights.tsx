@@ -51,7 +51,9 @@ function Trend({ rows, summary, mode }: { rows: Entry[]; summary: Summary; mode:
   const scale =
     unit === '%' ? 100 : Math.max(1, ...points.map((b) => b.metric?.value ?? 0), metric.value);
   const delta =
-    metric.recent !== null && metric.prior !== null ? +(metric.recent - metric.prior).toFixed(1) : null;
+    metric.recent !== null && metric.prior !== null
+      ? +(metric.recent - metric.prior).toFixed(1)
+      : null;
   return (
     <section className={s.trend}>
       <div className={s.chartTop}>
@@ -123,7 +125,9 @@ function Trend({ rows, summary, mode }: { rows: Entry[]; summary: Summary; mode:
         })}
       </div>
       <div className={s.axis}>
-        <span>{rows.length >= 20 ? 'Matches in groups of 10' : 'Latest matches'} · Oldest first</span>
+        <span>
+          {rows.length >= 20 ? 'Matches in groups of 10' : 'Latest matches'} · Oldest first
+        </span>
         <span>Overall</span>
       </div>
       <div className={s.readout} aria-live="polite">
@@ -146,7 +150,15 @@ function Trend({ rows, summary, mode }: { rows: Entry[]; summary: Summary; mode:
   );
 }
 
-function Questions({ rows, mode, suggestions }: { rows: Entry[]; mode: Mode; suggestions: string[] }) {
+function Questions({
+  rows,
+  mode,
+  suggestions,
+}: {
+  rows: Entry[];
+  mode: Mode;
+  suggestions: string[];
+}) {
   const [question, write] = useState('');
   const [answered, show] = useState('');
   const answer = answered ? ask(rows, mode, answered) : '';
@@ -193,7 +205,8 @@ function Questions({ rows, mode, suggestions }: { rows: Entry[]; mode: Mode; sug
         ))}
       </div>
       <p className={s.note}>
-        Answers use supported questions about this {mode} history. All calculations run in your browser.
+        Answers use supported questions about this {mode} history. All calculations run in your
+        browser.
       </p>
     </section>
   );
@@ -212,8 +225,8 @@ function Breakdown({ summary }: { summary: Summary }) {
     <details className={s.details}>
       <summary>All stats &amp; calculations</summary>
       <p>
-        Numbers in brackets show how many matches contributed. Rates use combined totals. Comparisons
-        need 20 matches and at least five usable matches in each group of ten.
+        Numbers in brackets show how many matches contributed. Rates use combined totals.
+        Comparisons need 20 matches and at least five usable matches in each group of ten.
       </p>
       <div className={s.wide}>
         <table>
@@ -249,17 +262,21 @@ function Breakdown({ summary }: { summary: Summary }) {
 
 export default function Insights({
   history,
+  testing = false,
   openMatch,
 }: {
   history: Scan[];
+  testing?: boolean;
   openMatch: (at?: number) => void;
 }) {
-  const [demo, example] = useState(!history.length);
+  const [demo, example] = useState(!testing && !history.length);
   const personal = useMemo(() => history.filter(attributed), [history]);
   const [mode, choose] = useState<Mode>(personal[0]?.data.mode ?? '1v1');
   const [length, selectLength] = useState('all');
   const lengths = [
-    ...new Set(personal.filter((r) => r.data.mode === mode).map((r) => String(r.minutes ?? 'unknown'))),
+    ...new Set(
+      personal.filter((r) => r.data.mode === mode).map((r) => String(r.minutes ?? 'unknown')),
+    ),
   ].sort((a, b) => parseInt(a) - parseInt(b));
   const source = useMemo(
     () =>
@@ -276,18 +293,22 @@ export default function Insights({
   return (
     <section className={s.insights} aria-label="Player insights">
       <div className={s.source}>
-        <select
-          aria-label="Match history"
-          value={demo ? 'sample' : 'mine'}
-          onChange={(e) => {
-            selectLength('all');
-            example(e.target.value === 'sample');
-            choose((e.target.value === 'mine' && personal[0]?.data.mode) || '1v1');
-          }}
-        >
-          <option value="mine">My scans</option>
-          <option value="sample">Atlas · Example</option>
-        </select>
+        {testing ? (
+          <strong>Test history</strong>
+        ) : (
+          <select
+            aria-label="Match history"
+            value={demo ? 'sample' : 'mine'}
+            onChange={(e) => {
+              selectLength('all');
+              example(e.target.value === 'sample');
+              choose((e.target.value === 'mine' && personal[0]?.data.mode) || '1v1');
+            }}
+          >
+            <option value="mine">My scans</option>
+            <option value="sample">Atlas · Example</option>
+          </select>
+        )}
         <div>
           {modes.map((m) => (
             <button
@@ -321,14 +342,16 @@ export default function Insights({
             ))}
           </select>
           {length === 'all' && (
-            <p>Longer games give you more time to score. Choose one length for a fairer comparison.</p>
+            <p>
+              Longer games give you more time to score. Choose one length for a fairer comparison.
+            </p>
           )}
         </div>
       )}
       {!demo && history.length > personal.length && (
         <p className={s.demo}>
-          {history.length - personal.length} scans excluded. Select your name and match date in the match
-          report. Co-op team totals stay separate.
+          {history.length - personal.length} scans excluded. Select your name and match date in the
+          match report. Co-op team totals stay separate.
         </p>
       )}
       {!rows.length ? (

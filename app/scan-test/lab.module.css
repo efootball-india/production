@@ -1,0 +1,173 @@
+.lab {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 3rem) clamp(1rem, 4vw, 3rem) 7rem;
+}
+.heading,
+.modes,
+.controls,
+.action,
+.tools,
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.heading,
+.action {
+  justify-content: space-between;
+}
+.heading {
+  margin-bottom: 1.65rem;
+}
+.heading span {
+  color: hsl(var(--accent));
+}
+.heading div > span {
+  font: 700 0.75rem/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
+}
+.heading h1 {
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  font-size: clamp(2.65rem, 6vw, 4.35rem);
+}
+.heading a,
+.gate a,
+.tools button {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+  font-weight: 750;
+  color: hsl(var(--accent));
+  padding: 0.6rem 0;
+}
+.modes {
+  gap: clamp(0.75rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--hairline-2);
+  margin-bottom: 1rem;
+}
+.modes button {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  padding: 0.6rem 0;
+  font-size: clamp(0.9rem, 2.8vw, 1.1rem);
+  border-bottom: 3px solid transparent;
+}
+.modes button[aria-pressed='true'] {
+  border-color: var(--green);
+  color: var(--green);
+}
+.controls {
+  margin-bottom: 0.9rem;
+  gap: 0.45rem;
+}
+.controls select,
+.controls > button,
+.zoom button {
+  padding: 0.55rem 0.75rem;
+  font-weight: 750;
+  min-height: 2.75rem;
+  border: var(--line);
+  background: hsl(var(--surface));
+}
+.controls > button {
+  font-size: 1.25rem;
+  line-height: 1;
+  min-width: 2.75rem;
+}
+.controls select {
+  min-width: 0;
+  max-width: calc(100% - 6.5rem);
+  font-size: 1rem;
+}
+.controls > button:hover,
+.zoom button:hover {
+  background: hsl(var(--ink));
+  color: hsl(var(--bg));
+}
+.tools {
+  margin-left: auto;
+  gap: 1.5rem;
+  font-size: 0.925rem;
+}
+.board canvas,
+.large canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2;
+}
+.board {
+  border: var(--line);
+}
+.action {
+  margin: 1.3rem 0;
+}
+.action p {
+  line-height: 1.5;
+  max-width: 43rem;
+  flex: 1 1 24rem;
+}
+.large {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: hsl(var(--ink));
+  gap: 0.6rem;
+}
+.large canvas {
+  max-width: calc((100dvh - 4.5rem) * 2);
+}
+.zoom {
+  justify-content: center;
+  font-size: 0.9rem;
+}
+.result,
+.gate {
+  padding: 1.5rem 0;
+  border-top: 1px solid hsl(var(--ink));
+}
+.result h2,
+.gate h2 {
+  font-size: 1.5rem;
+  font-weight: 850;
+  letter-spacing: -0.045em;
+}
+.result table {
+  width: 100%;
+  text-align: left;
+  margin-top: 1rem;
+}
+.result th,
+.result td {
+  border-bottom: var(--divider);
+  padding: 0.6rem 0.3rem;
+  overflow-wrap: anywhere;
+}
+.gate p {
+  margin: 0.6rem 0;
+  max-width: 42rem;
+}
+.gate a {
+  display: inline-block;
+  margin-right: 1.4rem;
+}
+@media (max-width: 36rem) {
+  .tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .controls select {
+    flex: 1;
+  }
+  .action button {
+    width: 100%;
+  }
+}

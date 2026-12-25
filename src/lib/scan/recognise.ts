@@ -1,3 +1,4 @@
+import { leagueSheet } from './league';
 import { available, parseReport } from './report';
 
 export async function frame(source: HTMLVideoElement | HTMLImageElement) {
@@ -63,7 +64,8 @@ export async function recognise(
 ) {
   const { createWorker, OEM, PSM } = await import('tesseract.js');
   signal.throwIfAborted();
-  let base = 0;
+  let base = 0,
+    span = 0.48;
   const path = location.origin + '/ocr';
   const worker = await createWorker('eng', OEM.LSTM_ONLY, {
     workerPath: path + '/worker.min.js',
@@ -73,7 +75,7 @@ export async function recognise(
     errorHandler: () => {}, // Errors are handled by the caller via rejected jobs.
     logger: (message) => {
       if (!signal.aborted && message.status === 'recognizing text')
-        progress(base + message.progress * 0.48);
+        progress(base + message.progress * span);
     },
   });
   const stop = () => {
@@ -83,17 +85,32 @@ export async function recognise(
   try {
     signal.throwIfAborted();
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
-    const { data } = await worker.recognize(canvas, { rotateAuto: true }, { text: true, tsv: true });
-    const reports = [parseReport(data.text), parseReport(rowsFromTSV(data.tsv ?? ''))];
+    const sheet = leagueSheet(canvas);
+    let summary = null;
+    if (sheet) {
+      span = 0.32;
+      const attempt = await worker.recognize(sheet, {}, { text: true });
+      signal.throwIfAborted();
+      summary = parseReport(attempt.data.text);
+      if (summary && available(summary).length === 13 && summary.score.every((v) => v !== null))
+        return summary;
+      base = 0.33;
+    }
+    const { data } = await worker.recognize(
+      canvas,
+      { rotateAuto: true },
+      { text: true, tsv: true },
+    );
+    const reports = [summary, parseReport(data.text), parseReport(rowsFromTSV(data.tsv ?? ''))];
     if (!reports.some((r) => r && available(r).length >= 6)) {
-      base = 0.5;
+      base = sheet ? 0.66 : 0.5;
       signal.throwIfAborted();
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
       const retry = await worker.recognize(canvas, {}, { tsv: true });
       reports.push(parseReport(rowsFromTSV(retry.data.tsv ?? '')));
     }
     const weight = (r: (typeof reports)[number]) =>
-      r ? available(r).length * 2 + Number(r.mode !== null) : 0;
+      r ? available(r).length * 2 + Number(r.mode !== null) + Number(r.score[0] !== null) : 0;
     return reports.sort((a, b) => weight(b) - weight(a))[0];
   } finally {
     signal.removeEventListener('abort', stop);

@@ -7,6 +7,7 @@ import Capture, { CameraIcon } from './Capture';
 import { attributed, localDay, personal, sameMatch } from '@/lib/insights/history';
 import type { Saved } from '@/lib/scan/account';
 import { useScanHistory } from './useScanHistory';
+import { fixtures } from '@/lib/scan/fixtures';
 import Insights from '../insights/Insights';
 import s from './scan.module.css';
 
@@ -82,9 +83,11 @@ function Shirt() {
 export default function MatchScanner({
   playerId,
   initialInsights = false,
+  testing = false,
 }: {
   playerId?: string;
   initialInsights?: boolean;
+  testing?: boolean;
 }) {
   const preview = !playerId;
   const {
@@ -100,7 +103,11 @@ export default function MatchScanner({
     conflict,
     legacyCount,
     legacyNotice,
-  } = useScanHistory(playerId);
+  } = useScanHistory(playerId, testing);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const sampleCount = testing
+    ? fixtures.filter((f) => history.some((row) => row.at === f.at)).length
+    : 0;
   const busy = loading || !!writing;
   const draftTime = useRef(0);
   const [open, setOpen] = useState(false);
@@ -199,7 +206,7 @@ export default function MatchScanner({
     };
     if (acceptable(next) && (await write('save', next))) {
       clearDraft();
-      const location = preview ? 'on this device' : 'to your account';
+      const location = testing ? 'to test history' : preview ? 'on this device' : 'to your account';
       setNotice(
         'Saved ' +
           location +
@@ -224,7 +231,8 @@ export default function MatchScanner({
           </div>
         ) : (
           <h2>
-            Match scans<span>.</span>
+            {testing ? 'Test scans' : 'Match scans'}
+            <span>.</span>
           </h2>
         )}
         <button
@@ -237,19 +245,66 @@ export default function MatchScanner({
           Scan match
         </button>
       </div>
+      {testing && ready && !draft && !revising && (
+        <div className={s.testTools}>
+          <p>
+            <strong>{sampleCount} / 50 samples</strong> · Saved separately from your real matches.
+            Camera tests go here too.
+          </p>
+          <div>
+            {sampleCount < 50 && !confirmClear && (
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  clearDraft();
+                  if (await write('seed')) changeView(true);
+                }}
+              >
+                {sampleCount ? 'Restore missing samples' : 'Load 50 sample matches'}
+              </button>
+            )}
+            {sampleCount > 0 && (
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  if (!confirmClear) {
+                    setConfirmClear(true);
+                    return;
+                  }
+                  if (await write('clear')) {
+                    clearDraft();
+                    setConfirmClear(false);
+                    changeView(false);
+                  }
+                }}
+              >
+                {confirmClear ? 'Confirm removal of samples' : 'Remove samples'}
+              </button>
+            )}
+            {confirmClear && <button onClick={() => setConfirmClear(false)}>Cancel</button>}
+          </div>
+        </div>
+      )}
       {!preview && (
         <div className={s.sync}>
           <div>
             <span role="status">
-              {loading
-                ? 'Loading account scans…'
-                : writing === 'import'
-                  ? 'Importing scans…'
-                  : writing === 'delete'
-                    ? 'Deleting scan…'
-                    : writing
-                      ? 'Saving to your account…'
-                      : problem || 'Private to your account · Photos stay on this device'}
+              {writing === 'seed'
+                ? 'Saving 50 sample matches…'
+                : writing === 'clear'
+                  ? 'Removing sample matches…'
+                  : loading
+                    ? 'Loading account scans…'
+                    : writing === 'import'
+                      ? 'Importing scans…'
+                      : writing === 'delete'
+                        ? 'Deleting scan…'
+                        : writing
+                          ? 'Saving to your account…'
+                          : problem ||
+                            (testing
+                              ? 'Test history · Private to your account'
+                              : 'Private to your account · Photos stay on this device')}
             </span>
             {!writing && ((!draft && !revising) || conflict || !ready) && (
               <button
@@ -278,6 +333,11 @@ export default function MatchScanner({
           )}
           {legacyNotice && <p role="status">{legacyNotice}</p>}
         </div>
+      )}
+      {!testing && !draft && !revising && (
+        <a className={s.labLink} href="/scan-test">
+          Try 50 simulated matches →
+        </a>
       )}
       {preview && problem && <p role="alert">{problem}</p>}
       {ready && (
@@ -313,6 +373,7 @@ export default function MatchScanner({
             <Insights
               key={history.length}
               history={history}
+              testing={testing}
               openMatch={(at) => {
                 if (at !== undefined) setActive(at);
                 changeView(false);
@@ -330,7 +391,9 @@ export default function MatchScanner({
                         ? 'Review scan'
                         : preview
                           ? 'Saved on device'
-                          : 'Saved to account'}
+                          : testing
+                            ? 'Saved to test history'
+                            : 'Saved to account'}
                   </span>
                   {demo ? (
                     <div className={s.tabs}>
@@ -460,7 +523,7 @@ export default function MatchScanner({
               {history.length > 0 && !draft && (
                 <div className={s.history}>
                   <h3>
-                    My scans <span>/{history.length}</span>
+                    {testing ? 'Test history' : 'My scans'} <span>/{history.length}</span>
                   </h3>
                   {history.map((row) => (
                     <button

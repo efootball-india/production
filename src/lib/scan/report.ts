@@ -73,7 +73,11 @@ function readRow(line: string) {
   const cells: Value[] = [];
   let startsWithNumber = false;
   for (const token of tokens) {
-    const fixed = token.replace(/[oO]/g, '0').replace(/[Il]/g, '1').replace(',', '.');
+    const fixed = token
+      .replace(/^T(?=\d+$)/, '7')
+      .replace(/[oO]/g, '0')
+      .replace(/[Il]/g, '1')
+      .replace(',', '.');
     if (/^\d{1,4}(?:\.\d+)?$/.test(fixed) || /^[-—–]+$/.test(fixed)) {
       if (!words.length) startsWithNumber = true;
       cells.push(Number.isFinite(+fixed) ? +fixed : null);
@@ -90,6 +94,9 @@ function readRow(line: string) {
 
 const coopLabel = /\bco[\s-]?op(?:erative)?\b|\b[23]\s*v(?:s)?\s*[23]\b/i;
 const soloLabel = /\b1\s*v(?:s)?\s*1\b/i;
+// A central game emblem separates the two score tiles on the League screen.
+// Use the spaced score format only on a recognized summary with two team names.
+const leagueScore = /^(.+?[a-z.])\s+(\d{1,2})\s+(\d{1,2})\s+([a-z].*)$/i;
 const scorePattern = /(?:^|\s)(\d{1,2})\s*[-–—:]\s*(\d{1,2})(?=\s|$)/;
 const headerPattern =
   /^(?:match (?:facts|stats|statistics|details|result)|full time|final score|result|stats|score|details|players?|team|user names?)\b\s*[:|]?\s*/i;
@@ -138,7 +145,17 @@ export function parseReport(text: string): Report | null {
   );
   let score: Value[] = [null, null];
   for (const raw of header) {
-    const line = raw.replace(coopLabel, '').replace(soloLabel, '').trim().replace(headerPattern, '');
+    const line = raw
+      .replace(coopLabel, '')
+      .replace(soloLabel, '')
+      .trim()
+      .replace(headerPattern, '');
+    const tiles = scope === 'teams' && stats.possession && stats.shots && line.match(leagueScore);
+    if (tiles) {
+      names = [tiles[1], tiles[4]].map((n) => n.replace(/([a-z])FC$/, '$1 FC'));
+      score = [+tiles[2], +tiles[3]];
+      continue;
+    }
     const match = line.match(scorePattern);
     if (match) {
       score = [+match[1], +match[2]];

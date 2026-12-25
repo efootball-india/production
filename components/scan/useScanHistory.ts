@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { accountScans, cleanScan, ScanConflict, type Saved } from '@/lib/scan/account';
 
-type Task = 'save' | 'edit' | 'delete' | 'import';
+type Task = 'save' | 'edit' | 'delete' | 'import' | 'seed' | 'clear';
 
-export function useScanHistory(playerId?: string) {
+export function useScanHistory(playerId?: string, testing = false) {
   const key = 'eftbl:scans:v1:' + (playerId ?? 'local');
   const store = useMemo(
-    () => (playerId ? accountScans(createClient(), playerId) : null),
-    [playerId],
+    () => (playerId ? accountScans(createClient(), playerId, testing) : null),
+    [playerId, testing],
   );
   const [history, setHistory] = useState<Saved[]>([]);
   const [legacy, setLegacy] = useState<Saved[]>([]);
@@ -32,7 +32,7 @@ export function useScanHistory(playerId?: string) {
     try {
       let local: Saved[] = [];
       try {
-        localSnapshot.current = localStorage.getItem(key);
+        localSnapshot.current = testing ? null : localStorage.getItem(key);
         local = JSON.parse(localSnapshot.current ?? '[]').map(cleanScan);
         setLegacyNotice('');
       } catch {
@@ -57,7 +57,7 @@ export function useScanHistory(playerId?: string) {
     } finally {
       if (op === request.current) setLoading(false);
     }
-  }, [store, key]);
+  }, [store, key, testing]);
 
   useEffect(() => {
     void refresh();
@@ -74,7 +74,17 @@ export function useScanHistory(playerId?: string) {
     setProblem('');
     try {
       let updates: Saved[] = [];
-      if (task === 'import' && store) {
+      if (task === 'seed' || task === 'clear') {
+        if (!testing || !store) throw new Error('Test history required');
+        const { fixtures } = await import('@/lib/scan/fixtures');
+        if (task === 'seed') await store.add(fixtures);
+        else await store.clearSamples(fixtures.map((f) => f.at));
+        const rows = await store.list();
+        setHistory(rows);
+        setActive(rows[0]?.at ?? null);
+        return true;
+      }
+      if (task === 'import' && store && !testing) {
         updates = await store.add(legacy);
         // Only retire the exact browser copy we read, after all reports were verified.
         if (localStorage.getItem(key) === localSnapshot.current) {

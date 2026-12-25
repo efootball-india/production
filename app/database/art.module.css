@@ -1,0 +1,22 @@
+.frame {
+  aspect-ratio: 4 / 5.7;
+  display: block;
+  flex: none;
+  position: relative;
+  background-color: hsl(var(--ink) / .04);
+  container-type: inline-size;
+}
+.frame img, .fallback {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+.fallback {
+  display: grid;
+  place-items: center;
+  color: hsl(var(--ink));
+  background: hsl(var(--surface-2));
+  font: 800 35cqw/1 var(--font-archivo), sans-serif;
+}

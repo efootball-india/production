@@ -190,6 +190,13 @@ export default function AppHeaderClient({
           flex-shrink: 0;
         }
         .ah-signin:hover { color: hsl(var(--accent)); }
+        .ah-directory { flex-shrink: 0; }
+        .ah-directory[aria-current=page] { color: hsl(var(--accent)); }
+        @media (max-width: 32rem) {
+          .ah:has(.ah-directory) .ah-inner { gap: .65rem; padding-inline: .9rem; }
+          .ah:has(.ah-directory) .ah-right { gap: .7rem; }
+          .ah:has(.ah-directory) .ah-signin { font-size: .7rem; letter-spacing: .07em; }
+        }
 
         .ah[data-minimal=true] .ah-nav,
         .ah[data-minimal=true] .ah-right {
@@ -238,6 +245,10 @@ export default function AppHeaderClient({
           )}
 
           <div className="ah-right">
+            <Link href="/database" className="ah-signin ah-directory" prefetch={false}
+              aria-current={pathname === '/database' ? 'page' : undefined}>
+              Database
+            </Link>
             {isLoggedIn && (
               <Link href="/play" className="ah-play-cta">
                 ▸ PLAY

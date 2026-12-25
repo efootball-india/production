@@ -1,0 +1,128 @@
+.page {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 6vw, 5rem) 1.5rem 6rem;
+}
+.intro, .toolbar, .entry, .search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.intro { margin-bottom: 2rem; }
+.label, .letters, .entry small, .search button, .more {
+  font: 700 .8rem/1.4 var(--font-mono), monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.label, .intro h1 span, .pitch, .search svg, .search button, .entry svg {
+  color: hsl(var(--accent));
+}
+.intro h1 {
+  font-size: clamp(2.4rem, 7.4vw, 5.45rem);
+  line-height: 1.04;
+  font-weight: 900;
+  letter-spacing: -.045em;
+  word-spacing: .07em;
+  margin: .5rem 0 .8rem;
+}
+.meta { color: var(--ink-2-rgba); font-weight: 500; }
+.pitch { width: 15%; min-width: 9rem; }
+.search {
+  padding: .4rem 1.35rem;
+  border: 2px solid hsl(var(--ink));
+  background: hsl(var(--surface));
+}
+.search:focus-within {
+  border-color: hsl(var(--accent));
+  box-shadow: var(--shadow-focus);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  background: transparent;
+  padding: .8rem 0;
+  outline: none;
+}
+.search input::placeholder { color: var(--ink-2-rgba); font-weight: 500; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { min-height: 3rem; }
+.letters {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(26, minmax(0, 1fr));
+  margin: 1rem 0 2.4rem;
+  gap: .12rem;
+}
+.letters button { font-size: .93rem; min-height: 2.55rem; }
+.letters button:disabled { opacity: .32; cursor: default; }
+.letters button:enabled:hover, .entry:hover { background: var(--accent-dim-rgba); }
+.letters button[aria-pressed=true], .letters button[aria-pressed=true]:hover {
+  background: hsl(var(--accent));
+  color: hsl(var(--bg));
+}
+.toolbar { border-bottom: 2px solid hsl(var(--ink)); padding-bottom: .35rem; }
+.toolbar .label { color: hsl(var(--ink)); }
+.toolbar select {
+  background: transparent;
+  font-weight: 700;
+  font-size: 1rem;
+  min-height: 2.8rem;
+  cursor: pointer;
+}
+.results {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: start;
+  column-gap: 3.5rem;
+}
+.thumbnail { width: 3.25rem; }
+.entry {
+  border-bottom: 1px solid var(--hairline-2);
+  text-align: left;
+  cursor: pointer;
+  list-style: none;
+  padding: .7rem .35rem;
+  gap: .85rem;
+}
+.entry::-webkit-details-marker { display: none; }
+.entry span {
+  font-size: 1.35rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.entry small { margin-left: auto; color: var(--ink-2-rgba); letter-spacing: .03em; white-space: nowrap; }
+.entry svg { flex-shrink: 0; }
+.more:hover { background: hsl(var(--accent)); color: hsl(var(--bg)); }
+.empty { padding: 3rem 0; }
+.empty h2 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.03em; }
+.empty p { color: var(--ink-2-rgba); margin: .35rem 0 1.2rem; }
+.empty button { color: hsl(var(--accent)); font-weight: 700; text-decoration: underline; }
+.more { display: block; margin: 2rem auto 0; padding: 1rem 2rem; border: 1px solid currentColor; }
+.sources { margin-top: 3rem; font-size: .9rem; line-height: 1.6; color: var(--ink-2-rgba); }
+.sources a { text-decoration: underline; text-underline-offset: .16rem; }
+@media (max-width: 62rem) {
+  .letters { grid-template-columns: repeat(14, 1fr); gap: .3rem; }
+  .letters button:first-child { grid-column: span 2; }
+  .results { column-gap: 1.8rem; }
+}
+@media (max-width: 47rem) {
+  .pitch { display: none; }
+  .page { padding-inline: 1.2rem; }
+  .intro { margin-bottom: 1.55rem; }
+  .intro h1 { font-size: clamp(2.1rem, 10vw, 4.3rem); }
+  .meta { font-size: .93rem; }
+  .results { grid-template-columns: minmax(0,1fr); }
+  .entry { padding: .6rem 0; }
+  .entry span { font-size: 1.25rem; }
+  .letters { grid-template-columns: repeat(9,1fr); gap: .15rem; margin: .85rem 0 1.35rem; }
+  .letters button:first-child { grid-column: span 1; }
+  .letters button { min-height: 2.7rem; }
+  .search { gap: .65rem; padding: .3rem .85rem; }
+  .search input { font-size: 1.2rem; }
+  .search svg { width: 1.5rem; }
+}

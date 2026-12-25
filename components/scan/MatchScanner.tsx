@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { available, examples, type Report } from '@/lib/scan/report';
 import { Analysis, EditReport } from './Analysis';
 import Capture, { CameraIcon } from './Capture';
-import { attributed, localDay, personal, sameMatch, type Scan as Saved } from '@/lib/insights/history';
+import { attributed, localDay, personal, sameMatch } from '@/lib/insights/history';
+import type { Saved } from '@/lib/scan/account';
+import { useScanHistory } from './useScanHistory';
 import Insights from '../insights/Insights';
 import s from './scan.module.css';
 
@@ -85,14 +87,27 @@ export default function MatchScanner({
   initialInsights?: boolean;
 }) {
   const preview = !playerId;
-  const key = 'eftbl:scans:v1:' + (playerId ?? 'local');
+  const {
+    history,
+    active,
+    setActive,
+    ready,
+    loading,
+    writing,
+    refresh,
+    write,
+    problem,
+    conflict,
+    legacyCount,
+    legacyNotice,
+  } = useScanHistory(playerId);
+  const busy = loading || !!writing;
+  const draftTime = useRef(0);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Report | null>(null);
   const [photo, setPhoto] = useState('');
   const [editing, setEditing] = useState(false);
   const [sample, setSample] = useState(0);
-  const [history, setHistory] = useState<Saved[]>([]);
-  const [active, setActive] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [insights, viewInsights] = useState(initialInsights);
@@ -116,30 +131,20 @@ export default function MatchScanner({
   }
 
   useEffect(() => {
-    try {
-      const scans: Saved[] = JSON.parse(localStorage.getItem(key) ?? '[]');
-      if (
-        Array.isArray(scans) &&
-        scans.length &&
-        scans.every((r) => r?.data?.stats && Array.isArray(r.data.names))
-      ) {
-        setHistory(scans);
-        setActive(scans[0].at);
+    if (preview || draft || open || revising || deleting || conflict) return;
+    function visible() {
+      if (document.visibilityState === 'visible') {
+        setNotice('');
+        void refresh();
       }
-    } catch {
-      setNotice('Saved scans are unavailable in this browser.');
     }
-  }, [key]);
-  function persist(scans: Saved[]) {
-    try {
-      localStorage.setItem(key, JSON.stringify(scans));
-      setHistory(scans);
-      return true;
-    } catch {
-      setNotice('This browser couldn’t save the change. Check device storage.');
-      return false;
-    }
-  }
+    document.addEventListener('visibilitychange', visible);
+    window.addEventListener('online', visible);
+    return () => {
+      document.removeEventListener('visibilitychange', visible);
+      window.removeEventListener('online', visible);
+    };
+  }, [preview, draft, open, revising, deleting, conflict, refresh]);
   function clearDraft() {
     revise(null);
     setMetadata({});
@@ -175,25 +180,31 @@ export default function MatchScanner({
     }
     return true;
   }
-  function save() {
-    if (!draft || !draft.mode || draft.names.some((n) => !n.trim()) || available(draft).length < 2) {
+  async function save() {
+    if (
+      !draft ||
+      !draft.mode ||
+      draft.names.some((n) => !n.trim()) ||
+      available(draft).length < 2
+    ) {
       setNotice('Check the mode, names and at least two stat rows.');
       return;
     }
-    const at = Date.now();
+    const at = draftTime.current;
     const next = {
       at,
       data: draft,
       ...metadata,
       self: personal(draft) ? metadata.self : undefined,
     };
-    if (acceptable(next) && persist([next, ...history])) {
+    if (acceptable(next) && (await write('save', next))) {
       clearDraft();
-      setActive(at);
+      const location = preview ? 'on this device' : 'to your account';
       setNotice(
-        attributed(next)
-          ? 'Saved on this device and added to your insights. The photo was discarded.'
-          : 'Saved on this device without personal insights. The photo was discarded.',
+        'Saved ' +
+          location +
+          (attributed(next) ? ' and added to your insights.' : ' without personal insights.') +
+          ' Photo discarded.',
       );
     }
   }
@@ -216,194 +227,264 @@ export default function MatchScanner({
             Match scans<span>.</span>
           </h2>
         )}
-        <button type="button" className={s.primary} onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className={s.primary}
+          disabled={busy || !ready || !!draft || !!revising || conflict}
+          onClick={() => setOpen(true)}
+        >
           <CameraIcon />
           Scan match
         </button>
       </div>
-      {!draft && (
-        <div className={s.views}>
-          <button aria-pressed={!insights} onClick={() => changeView(false)}>
-            Match report
-          </button>
-          <button aria-pressed={insights} onClick={() => changeView(true)}>
-            Insights
-          </button>
+      {!preview && (
+        <div className={s.sync}>
+          <div>
+            <span role="status">
+              {loading
+                ? 'Loading account scans…'
+                : writing === 'import'
+                  ? 'Importing scans…'
+                  : writing === 'delete'
+                    ? 'Deleting scan…'
+                    : writing
+                      ? 'Saving to your account…'
+                      : problem || 'Private to your account · Photos stay on this device'}
+            </span>
+            {!writing && ((!draft && !revising) || conflict || !ready) && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  setNotice('');
+                  revise(null);
+                  setDeleting(false);
+                  void refresh();
+                }}
+              >
+                Refresh scans
+              </button>
+            )}
+          </div>
+          {legacyCount > 0 && ready && !draft && !revising && (
+            <div className={s.import}>
+              <span>
+                {legacyCount} {legacyCount === 1 ? 'scan is' : 'scans are'} saved in this browser.
+                Move {legacyCount === 1 ? 'it' : 'them'} to your account for access on all devices.
+              </span>
+              <button disabled={busy || conflict} onClick={() => void write('import')}>
+                Import scans
+              </button>
+            </div>
+          )}
+          {legacyNotice && <p role="status">{legacyNotice}</p>}
         </div>
       )}
-      {open && (
-        <Capture
-          close={() => setOpen(false)}
-          done={(r, image) => {
-            setOpen(false);
-            changeView(false);
-            setMetadata({ playedOn: localDay() });
-            setDraft(r);
-            setPhoto(image);
-            setEditing(!r.mode);
-            setDeleting(false);
-            setNotice('');
-            requestAnimationFrame(() => panel.current?.focus());
-          }}
-        />
-      )}
-      {insights ? (
-        <Insights
-          key={history.length}
-          history={history}
-          openMatch={(at) => {
-            if (at !== undefined) setActive(at);
-            changeView(false);
-            requestAnimationFrame(() => panel.current?.focus());
-          }}
-        />
-      ) : (
-        <>
-          <section ref={panel} tabIndex={-1} className={s.report} aria-label="Match analysis">
-            <div className={s.bar}>
-              <span>{demo ? 'Example report' : draft ? 'Review scan' : 'Saved on device'}</span>
-              {demo ? (
-                <div className={s.tabs}>
-                  {examples.map((example, i) => (
-                    <button key={i} aria-pressed={i === sample} onClick={() => setSample(i)}>
-                      {example.mode}
+      {preview && problem && <p role="alert">{problem}</p>}
+      {ready && (
+        <fieldset disabled={!!writing} className={s.workspace}>
+          {!draft && (
+            <div className={s.views}>
+              <button aria-pressed={!insights} onClick={() => changeView(false)}>
+                Match report
+              </button>
+              <button aria-pressed={insights} onClick={() => changeView(true)}>
+                Insights
+              </button>
+            </div>
+          )}
+          {open && (
+            <Capture
+              close={() => setOpen(false)}
+              done={(r, image) => {
+                setOpen(false);
+                changeView(false);
+                setMetadata({ playedOn: localDay() });
+                draftTime.current = Date.now();
+                setDraft(r);
+                setPhoto(image);
+                setEditing(!r.mode);
+                setDeleting(false);
+                setNotice('');
+                requestAnimationFrame(() => panel.current?.focus());
+              }}
+            />
+          )}
+          {insights ? (
+            <Insights
+              key={history.length}
+              history={history}
+              openMatch={(at) => {
+                if (at !== undefined) setActive(at);
+                changeView(false);
+                requestAnimationFrame(() => panel.current?.focus());
+              }}
+            />
+          ) : (
+            <>
+              <section ref={panel} tabIndex={-1} className={s.report} aria-label="Match analysis">
+                <div className={s.bar}>
+                  <span>
+                    {demo
+                      ? 'Example report'
+                      : draft
+                        ? 'Review scan'
+                        : preview
+                          ? 'Saved on device'
+                          : 'Saved to account'}
+                  </span>
+                  {demo ? (
+                    <div className={s.tabs}>
+                      {examples.map((example, i) => (
+                        <button key={i} aria-pressed={i === sample} onClick={() => setSample(i)}>
+                          {example.mode}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <strong>
+                      {data.mode ?? 'Check mode'} ·{' '}
+                      {data.scope === 'players' ? 'Individual' : 'Team'} stats
+                    </strong>
+                  )}
+                </div>
+                {draft && (
+                  <>
+                    <div className={s.actions}>
+                      <button onClick={clearDraft}>Discard</button>
+                      <button onClick={() => setEditing(!editing)}>
+                        {editing ? 'See chart' : 'Edit stats'}
+                      </button>
+                      <button className={s.save} disabled={busy || conflict} onClick={save}>
+                        Save scan
+                      </button>
+                    </div>
+                    <Attribution
+                      scan={{ at: 0, data: draft, ...metadata }}
+                      update={({ self, playedOn, minutes }) =>
+                        setMetadata({ self, playedOn, minutes })
+                      }
+                    />
+                    <p className={s.note}>
+                      Check the numbers and date. Select your column to include this match in
+                      personal insights.{' '}
+                      {preview
+                        ? 'Saved on this device.'
+                        : 'Stats are saved privately to your account.'}{' '}
+                      Photos are discarded after review.
+                    </p>
+                    <details className={s.photo}>
+                      <summary>View captured photo</summary>
+                      <img src={photo} alt="Captured match stats for comparison" />
+                    </details>
+                  </>
+                )}
+                {saved &&
+                  !draft &&
+                  (revising ? (
+                    <>
+                      <Attribution scan={revising} update={revise} />
+                      <div className={s.actions}>
+                        <button onClick={clearDraft}>Cancel</button>
+                        <button
+                          className={s.save}
+                          disabled={busy || conflict}
+                          onClick={async () => {
+                            if (acceptable(revising) && (await write('edit', revising))) {
+                              clearDraft();
+                              setNotice('Match details updated.');
+                            }
+                          }}
+                        >
+                          Save details
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className={s.identity}>
+                      <span>
+                        {attributed(saved)
+                          ? 'My column · ' + saved.data.names[saved.self]
+                          : 'Excluded from personal insights'}
+                        {saved.playedOn ? ' · ' + saved.playedOn : ''}
+                        {saved.minutes ? ' · ' + saved.minutes + ' min' : ''}
+                      </span>
+                      <button
+                        onClick={() => {
+                          setNotice('');
+                          setDeleting(false);
+                          revise({ ...saved, playedOn: saved.playedOn ?? localDay(saved.at) });
+                        }}
+                      >
+                        Edit match details
+                      </button>
+                    </div>
+                  ))}
+                {notice && (
+                  <p role="status" className={s.note}>
+                    {notice}
+                  </p>
+                )}
+                {draft && editing ? (
+                  <EditReport value={draft} change={setDraft} />
+                ) : (
+                  <Analysis key={demo ? 'sample' + sample : photo ? 'new' : active} data={data} />
+                )}
+                {saved && !draft && !revising && (
+                  <div className={s.actions}>
+                    {deleting && <button onClick={() => setDeleting(false)}>Cancel</button>}
+                    <button
+                      disabled={busy || conflict}
+                      onClick={async () => {
+                        if (!deleting) {
+                          setDeleting(true);
+                          return;
+                        }
+                        if (await write('delete', saved)) clearDraft();
+                      }}
+                    >
+                      {deleting
+                        ? preview
+                          ? 'Confirm deletion'
+                          : 'Delete from account'
+                        : 'Delete scan'}
+                    </button>
+                  </div>
+                )}
+              </section>
+              {demo && (
+                <p className={s.caption}>
+                  Sample data · Scan an English match stats or co-op details screen to see your own
+                  report.
+                </p>
+              )}
+              {history.length > 0 && !draft && (
+                <div className={s.history}>
+                  <h3>
+                    My scans <span>/{history.length}</span>
+                  </h3>
+                  {history.map((row) => (
+                    <button
+                      key={row.at}
+                      aria-pressed={active === row.at}
+                      onClick={() => {
+                        clearDraft();
+                        setActive(row.at);
+                        panel.current?.focus();
+                      }}
+                    >
+                      <span>
+                        {row.data.names.join(row.data.scope === 'teams' ? ' vs ' : ' · ')}
+                      </span>
+                      <small>
+                        {row.data.mode} · {row.playedOn ?? new Date(row.at).toLocaleDateString()}
+                      </small>
                     </button>
                   ))}
                 </div>
-              ) : (
-                <strong>
-                  {data.mode ?? 'Check mode'} · {data.scope === 'players' ? 'Individual' : 'Team'} stats
-                </strong>
               )}
-            </div>
-            {draft && (
-              <>
-                <div className={s.actions}>
-                  <button onClick={clearDraft}>Discard</button>
-                  <button onClick={() => setEditing(!editing)}>
-                    {editing ? 'See chart' : 'Edit stats'}
-                  </button>
-                  <button className={s.save} onClick={save}>
-                    Save scan
-                  </button>
-                </div>
-                <Attribution
-                  scan={{ at: 0, data: draft, ...metadata }}
-                  update={({ self, playedOn, minutes }) => setMetadata({ self, playedOn, minutes })}
-                />
-                <p className={s.note}>
-                  Check the numbers and date. Select your column to include this match in personal
-                  insights. Photos are discarded after review.
-                </p>
-                <details className={s.photo}>
-                  <summary>View captured photo</summary>
-                  <img src={photo} alt="Captured match stats for comparison" />
-                </details>
-              </>
-            )}
-            {saved &&
-              !draft &&
-              (revising ? (
-                <>
-                  <Attribution scan={revising} update={revise} />
-                  <div className={s.actions}>
-                    <button onClick={clearDraft}>Cancel</button>
-                    <button
-                      className={s.save}
-                      onClick={() => {
-                        if (
-                          acceptable(revising) &&
-                          persist(history.map((item) => (item.at === revising.at ? revising : item)))
-                        ) {
-                          clearDraft();
-                          setNotice('Match details updated.');
-                        }
-                      }}
-                    >
-                      Save details
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className={s.identity}>
-                  <span>
-                    {attributed(saved)
-                      ? 'My column · ' + saved.data.names[saved.self]
-                      : 'Excluded from personal insights'}
-                    {saved.playedOn ? ' · ' + saved.playedOn : ''}
-                    {saved.minutes ? ' · ' + saved.minutes + ' min' : ''}
-                  </span>
-                  <button
-                    onClick={() => {
-                      setNotice('');
-                      setDeleting(false);
-                      revise({ ...saved, playedOn: saved.playedOn ?? localDay(saved.at) });
-                    }}
-                  >
-                    Edit match details
-                  </button>
-                </div>
-              ))}
-            {notice && (
-              <p role="status" className={s.note}>
-                {notice}
-              </p>
-            )}
-            {draft && editing ? (
-              <EditReport value={draft} change={setDraft} />
-            ) : (
-              <Analysis key={demo ? 'sample' + sample : photo ? 'new' : active} data={data} />
-            )}
-            {saved && !draft && !revising && (
-              <div className={s.actions}>
-                {deleting && <button onClick={() => setDeleting(false)}>Cancel</button>}
-                <button
-                  onClick={() => {
-                    if (!deleting) {
-                      setDeleting(true);
-                      return;
-                    }
-                    const next = history.filter((r) => r.at !== active);
-                    if (persist(next)) {
-                      clearDraft();
-                      setActive(next[0]?.at ?? null);
-                    }
-                  }}
-                >
-                  {deleting ? 'Confirm deletion' : 'Delete scan'}
-                </button>
-              </div>
-            )}
-          </section>
-          {demo && (
-            <p className={s.caption}>
-              Sample data · Scan an English match stats or co-op details screen to see your own report.
-            </p>
+            </>
           )}
-          {history.length > 0 && !draft && (
-            <div className={s.history}>
-              <h3>
-                My scans <span>/{history.length}</span>
-              </h3>
-              {history.map((row) => (
-                <button
-                  key={row.at}
-                  aria-pressed={active === row.at}
-                  onClick={() => {
-                    clearDraft();
-                    setActive(row.at);
-                    panel.current?.focus();
-                  }}
-                >
-                  <span>{row.data.names.join(row.data.scope === 'teams' ? ' vs ' : ' · ')}</span>
-                  <small>
-                    {row.data.mode} · {row.playedOn ?? new Date(row.at).toLocaleDateString()}
-                  </small>
-                </button>
-              ))}
-            </div>
-          )}
-        </>
+        </fieldset>
       )}
     </section>
   );

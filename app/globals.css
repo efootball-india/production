@@ -62,6 +62,14 @@
     --live:         0 73% 50%;    /* red — live, errors, disputed */
     --warn:         21 88% 40%;   /* burnt orange — warnings, in-progress */
 
+    /* --- Football form and analysis --- */
+    --pitch:         166 68% 12%;
+    --pitch-lit:     162 69% 19%;
+    --form-win:      157 76% 61%;
+    --form-draw:     42 98% 68%;
+    --form-loss:     8 93% 72%;
+    --rival:         224 21% 45%;
+
     /* --- Ink-on-paper opacity scale (RGBA strings, used directly) --- */
     --ink-2-rgba:        rgba(10, 10, 10, 0.62);  /* secondary text */
     --ink-3-rgba:        rgba(10, 10, 10, 0.42);  /* tertiary / hint text */

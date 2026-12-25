@@ -380,6 +380,78 @@ function metricsFor(rows: Match[], window: number): Metric[] {
   });
 }
 
+// Keep the score strip, opponent columns and charts on the same validation
+// and ratio rules as the insight engine. Entries are already in playing order.
+export function matchFacts(entry: Entry) {
+  const m = extract(entry);
+  const result: 'W' | 'L' | 'D' | null =
+    m.win == null ? null : m.win ? 'W' : m.goals === m.conceded ? 'D' : 'L';
+  return {
+    entry,
+    result,
+    goals: m.goals,
+    against: m.conceded,
+    assists: m.assists,
+  };
+}
+
+export function compareTeams(entries: readonly Entry[]) {
+  const pairs = entries
+    .filter(
+      (e) =>
+        e.data.mode === '1v1' &&
+        e.data.scope === 'teams' &&
+        e.data.names.length === 2 &&
+        (e.self === 0 || e.self === 1),
+    )
+    .map((e) => ({
+      mine: extract(e),
+      rival: extract({ ...e, self: 1 - e.self }),
+    }));
+  return definitions.flatMap((def) => {
+    // A stat must be available for both sides in the same match.
+    const usable = pairs.filter((p) => measure([p.mine], def) && measure([p.rival], def));
+    if (!usable.length) return [];
+    const mine = measure(
+      usable.map((p) => p.mine),
+      def,
+    )!;
+    const rival = measure(
+      usable.map((p) => p.rival),
+      def,
+    )!;
+    return [
+      {
+        id: def.id,
+        label: def.label,
+        unit: mine.unit,
+        n: usable.length,
+        mine: mine.value,
+        rival: rival.value,
+      },
+    ];
+  });
+}
+
+export function metricSeries(entries: readonly Entry[]) {
+  const blocks = [];
+  const size = entries.length > 10 ? Math.ceil(entries.length / 10) : 1;
+  for (let end = entries.length; end > 0; end -= size) {
+    const first = Math.max(0, end - size);
+    blocks.unshift({
+      first,
+      end,
+      metrics: metricsFor(entries.slice(first, end).map(extract), WINDOW),
+    });
+  }
+  return blocks;
+}
+
+export function metricForMatch(entry: Entry, id: string) {
+  const def = definitions.find((d) => d.id === id);
+  return def ? measure([extract(entry)], def) : null;
+}
+
 function describe(m: Metric) {
   return m.label + verb(m) + m.value + m.unit + ' (' + m.detail + ').';
 }

@@ -124,6 +124,7 @@ export default function Lab({ start, insights }: { start: number; insights: bool
       {mode === 'insights' ? (
         <Insights
           testing
+          lab
           history={fixtures}
           openMatch={(at) => {
             const i = fixtures.findIndex((f) => f.at === at);

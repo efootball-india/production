@@ -448,7 +448,7 @@ function Styles() {
       .ef-pill-live {
         background: hsl(var(--live));
         border-color: hsl(var(--live));
-        color: #fff;
+        color: var(--accent-ink);
         display: inline-flex;
         align-items: center;
         gap: 5px;
@@ -457,7 +457,7 @@ function Styles() {
         content: '';
         width: 5px;
         height: 5px;
-        background: #fff;
+        background: currentColor;
         border-radius: 50%;
         animation: ef-pulse 1.4s ease-in-out infinite;
       }
@@ -469,7 +469,7 @@ function Styles() {
       .ef-pill-prov {
         background: hsl(var(--warn));
         border-color: hsl(var(--warn));
-        color: #fff;
+        color: var(--accent-ink);
       }
 
       .ef-table-head {
@@ -579,7 +579,7 @@ function Styles() {
         text-transform: uppercase;
         padding: 1px 4px;
         background: hsl(var(--warn));
-        color: #fff;
+        color: var(--accent-ink);
         line-height: 1;
         flex-shrink: 0;
       }

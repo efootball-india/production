@@ -110,7 +110,7 @@ function Styles() {
         font-family: var(--font-mono), ui-monospace, monospace;
         font-size: 9px; font-weight: 700;
         letter-spacing: 0.14em; text-transform: uppercase;
-        color: hsl(var(--bg) / 0.55);
+        color: hsl(var(--bg) / 0.85);
       }
 
       .cmm-top-row {
@@ -133,7 +133,7 @@ function Styles() {
         font-family: var(--font-mono), ui-monospace, monospace;
         font-size: 9px; font-weight: 700;
         letter-spacing: 0.16em; text-transform: uppercase;
-        color: hsl(var(--bg) / 0.55);
+        color: hsl(var(--bg) / 0.85);
         margin-top: 2px;
       }
 
@@ -193,7 +193,7 @@ function Styles() {
         font-family: var(--font-mono), ui-monospace, monospace;
         font-size: 9px; font-weight: 600;
         letter-spacing: 0.12em; text-transform: uppercase;
-        color: hsl(var(--bg) / 0.65);
+        color: hsl(var(--bg) / 0.85);
       }
       .cmm-arrow {
         font-family: var(--font-sans), system-ui, sans-serif;

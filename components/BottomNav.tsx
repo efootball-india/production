@@ -51,7 +51,7 @@ export default function BottomNav() {
           align-items: center;
           gap: 4px;
           padding: 12px 0 6px;
-          color: hsl(var(--ink) / 0.42);
+          color: var(--ink-3-rgba);
           text-decoration: none;
           font-family: var(--font-mono), ui-monospace, monospace;
           font-size: 9px;

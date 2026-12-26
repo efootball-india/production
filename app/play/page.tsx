@@ -550,7 +550,7 @@ function Styles() {
       .efp-quiet-won .pill {
         background: hsl(var(--accent));
         border-color: hsl(var(--accent));
-        color: #fff;
+        color: var(--accent-ink);
       }
       .efp-quiet-lost .pill { color: hsl(var(--ink) / 0.42); }
       .efp-quiet-drew .pill { color: hsl(var(--ink) / 0.62); }
@@ -601,7 +601,7 @@ function Styles() {
       }
      .efp-empty-cta:hover {
         background: hsl(var(--accent));
-        color: #fff;
+        color: var(--accent-ink);
       }
 
       .efp-discover {

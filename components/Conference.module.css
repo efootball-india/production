@@ -150,7 +150,7 @@
 }
 .preview header {
   background: hsl(var(--pitch));
-  color: hsl(var(--bg));
+  color: hsl(var(--on-pitch));
   padding: 1.5rem;
 }
 .preview header > .meta {
@@ -168,7 +168,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   margin: 1.4rem 0 1rem;
-  border: 1px solid hsl(var(--bg) / 0.45);
+  border: 1px solid hsl(var(--on-pitch) / 0.45);
   background: hsl(var(--pitch-lit));
 }
 .pitch > div {
@@ -176,7 +176,7 @@
   padding: 0.65rem 0 1rem;
 }
 .pitch > div + div {
-  border-left: 1px solid hsl(var(--bg) / 0.4);
+  border-left: 1px solid hsl(var(--on-pitch) / 0.4);
 }
 .pitch b {
   font: 700 0.85rem var(--font-mono);
@@ -192,7 +192,7 @@
 .pitch i {
   width: 0.65rem;
   height: 0.65rem;
-  background: hsl(var(--bg));
+  background: hsl(var(--on-pitch));
   border-radius: 50%;
 }
 .pitch i[data-extra='true'] {
@@ -295,7 +295,7 @@
     text-align: center;
     padding: 1rem;
     background: hsl(var(--pitch));
-    color: hsl(var(--bg));
+    color: hsl(var(--on-pitch));
     grid-row: 1;
   }
   .shell {

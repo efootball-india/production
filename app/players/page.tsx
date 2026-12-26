@@ -420,9 +420,9 @@ function Styles() {
         color: hsl(var(--ink) / 0.62);
         font-variant-numeric: tabular-nums;
       }
-      .pl-row.top1 .rank { color: #3C2A4D; font-size: 14px; }
-      .pl-row.top2 .rank { color: #042C53; font-size: 14px; }
-      .pl-row.top3 .rank { color: #633806; font-size: 14px; }
+      .pl-row.top1 .rank { color: var(--rank-diamond); font-size: 14px; }
+      .pl-row.top2 .rank { color: var(--rank-platinum); font-size: 14px; }
+      .pl-row.top3 .rank { color: var(--rank-gold); font-size: 14px; }
       .pl-row.is-me .rank { color: hsl(var(--accent)); }
 
       .pl-row .avatar {

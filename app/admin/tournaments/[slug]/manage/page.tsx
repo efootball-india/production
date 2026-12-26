@@ -979,11 +979,11 @@ function Styles() {
       }
       .role-pill.role-moderator {
         background: hsl(var(--warn));
-        color: #fff;
+        color: var(--accent-ink);
       }
       .role-pill.role-super_admin {
         background: hsl(var(--accent));
-        color: #fff;
+        color: var(--accent-ink);
       }
       .group-pill {
         background: hsl(var(--accent) / 0.10);

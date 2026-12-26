@@ -319,7 +319,7 @@ export default function DrawStageClient({
         }
         .ds-cta {
           background: hsl(var(--accent));
-          color: #fff;
+          color: var(--accent-ink);
           border: 1px solid hsl(var(--accent));
           padding: 14px 26px;
           font-family: var(--font-mono), ui-monospace, monospace;

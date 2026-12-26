@@ -693,7 +693,7 @@ const ATXI_CSS = `
   }
   .atxi-cta {
     background: hsl(var(--ink));
-    color: #D4A82A;
+    color: hsl(var(--bg));
     border: 1px solid hsl(var(--ink));
     padding: 12px 18px;
     font-family: var(--font-mono), ui-monospace, monospace;
@@ -702,7 +702,7 @@ const ATXI_CSS = `
     cursor: pointer; line-height: 1;
     flex: 1.4;
   }
-  .atxi-cta:hover { background: #D4A82A; color: hsl(var(--ink)); border-color: #D4A82A; }
+  .atxi-cta:hover { background: #D4A82A; color: hsl(var(--pitch)); border-color: #D4A82A; }
   .atxi-cta:disabled { opacity: 0.6; cursor: wait; }
   .atxi-cta-ghost {
     background: transparent;

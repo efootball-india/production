@@ -607,7 +607,7 @@ function Styles() {
       .efb-match.live::before {
         content: 'AWAIT';
         position: absolute; top: -8px; left: 8px; z-index: 2;
-        background: hsl(var(--live)); color: #fff;
+        background: hsl(var(--live)); color: var(--accent-ink);
         padding: 1px 5px;
         font-family: var(--font-mono), ui-monospace, monospace;
         font-size: 8px; font-weight: 700; letter-spacing: 0.14em;
@@ -617,7 +617,7 @@ function Styles() {
       .efb-match.disputed::before {
         content: 'DISPUTED';
         position: absolute; top: -8px; left: 8px; z-index: 2;
-        background: hsl(var(--warn)); color: #fff;
+        background: hsl(var(--warn)); color: var(--accent-ink);
         padding: 1px 5px;
         font-family: var(--font-mono), ui-monospace, monospace;
         font-size: 8px; font-weight: 700; letter-spacing: 0.14em;

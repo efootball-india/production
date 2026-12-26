@@ -18,31 +18,23 @@ export default function SignedOutHero({ liveCount }: Props) {
           background: #0a0a0a;
           border-bottom: 1px solid hsl(var(--ink));
         }
-    @media (max-width: 720px) {
-          .so-bg {
-            background:
-              linear-gradient(180deg, rgba(10,10,10,0) 0%, rgba(10,10,10,0) 55%, rgba(10,10,10,0.45) 100%),
-              url('/hero-bg-mobile.jpg') center/cover no-repeat,
-              #0a0a0a;
-          }
-        }
-
- .so-bg {
+        .so-bg {
           position: absolute;
           inset: 0;
           z-index: 1;
           background:
             linear-gradient(90deg, rgba(10,10,10,0.55) 0%, rgba(10,10,10,0) 50%),
-            url('/hero-bg.jpg') center/cover no-repeat,
+            url(/hero-bg.jpg) center/cover no-repeat,
             #0a0a0a;
           display: flex;
           align-items: center;
           justify-content: center;
         }
-    @media (max-width: 720px) {
+        @media (max-width: 720px) {
           .so-bg {
             background:
-              url('/hero-bg-mobile.jpg') center/cover no-repeat,
+              linear-gradient(180deg, transparent 34%, hsl(var(--scrim) / .72) 90%),
+              url(/hero-bg-mobile.jpg) center/cover no-repeat,
               #0a0a0a;
           }
         }
@@ -75,7 +67,7 @@ export default function SignedOutHero({ liveCount }: Props) {
           align-items: center;
           gap: 8px;
           background: hsl(var(--live));
-          color: #fff;
+          color: var(--accent-ink);
           padding: 7px 12px;
           font-family: var(--font-mono), ui-monospace, monospace;
           font-size: 10px;
@@ -97,7 +89,7 @@ export default function SignedOutHero({ liveCount }: Props) {
         .so-live-badge .dot {
           width: 7px; height: 7px;
           border-radius: 50%;
-          background: #fff;
+          background: currentColor;
           animation: so-blink 1.2s ease-in-out infinite;
         }
         @keyframes so-blink {
@@ -153,7 +145,7 @@ export default function SignedOutHero({ liveCount }: Props) {
         }
         .so-cta {
           background: hsl(var(--accent));
-          color: #fff;
+          color: var(--accent-ink);
           border: 1px solid hsl(var(--accent));
           padding: 15px 26px;
           font-family: var(--font-mono), ui-monospace, monospace;
@@ -169,8 +161,8 @@ export default function SignedOutHero({ liveCount }: Props) {
           justify-content: center;
         }
         .so-cta:hover {
-          background: #10b981;
-          border-color: #10b981;
+          background: hsl(var(--accent-2));
+          border-color: hsl(var(--accent-2));
         }
         @media (max-width: 720px) {
           .so-cta {

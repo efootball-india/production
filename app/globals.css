@@ -46,6 +46,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     /* --- Surfaces --- */
     --bg:           48 33% 97%;   /* warm paper background */
     --surface:      0 0% 100%;    /* white card surface */
@@ -63,6 +64,12 @@
     --warn:         21 88% 40%;   /* burnt orange — warnings, in-progress */
 
     /* --- Football form and analysis --- */
+    --rank-diamond:  #3c2a4d;
+    --rank-platinum: #042c53;
+    --rank-gold:     #633806;
+    --rank-bronze:   #4a1b0c;
+    --scrim:         160 12% 4%;
+    --on-pitch:      48 33% 97%;
     --pitch:         166 68% 12%;
     --pitch-lit:     162 69% 19%;
     --form-win:      157 76% 61%;
@@ -72,7 +79,7 @@
 
     /* --- Ink-on-paper opacity scale (RGBA strings, used directly) --- */
     --ink-2-rgba:        rgba(10, 10, 10, 0.62);  /* secondary text */
-    --ink-3-rgba:        rgba(10, 10, 10, 0.42);  /* tertiary / hint text */
+    --ink-3-rgba:        rgba(10, 10, 10, 0.58);  /* tertiary / hint text */
     --ink-4-rgba:        rgba(10, 10, 10, 0.18);  /* disabled / heavy hairline */
 
     /* --- Hairlines --- */
@@ -144,6 +151,44 @@
     --input:             0 0% 0%;
     --ring:              var(--accent);
   }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:           160 12% 7%;
+    --surface:      158 10% 11%;
+    --surface-2:    158 9% 16%;
+    --ink:          48 22% 94%;
+    --accent:       156 62% 62%;
+    --accent-2:     156 70% 73%;
+    --live:         4 90% 73%;
+    --warn:         32 96% 68%;
+    --rival:        221 43% 77%;
+    --rank-diamond:  #c7a4dd;
+    --rank-platinum: #b5d4f4;
+    --rank-gold:     #fac775;
+    --rank-bronze:   #f5c4b3;
+
+    --ink-2-rgba:       hsl(var(--ink) / 0.78);
+    --ink-3-rgba:       hsl(var(--ink) / 0.63);
+    --ink-4-rgba:       hsl(var(--ink) / 0.30);
+    --hairline:         hsl(var(--ink) / 0.14);
+    --hairline-2:       hsl(var(--ink) / 0.29);
+    --accent-dim-rgba:  hsl(var(--accent) / 0.10);
+    --accent-tint-rgba: hsl(var(--accent) / 0.18);
+    --accent-line-rgba: hsl(var(--accent) / 0.45);
+    --live-dim-rgba:    hsl(var(--live) / 0.10);
+    --live-tint-rgba:   hsl(var(--live) / 0.18);
+    --warn-dim-rgba:    hsl(var(--warn) / 0.10);
+    --warn-tint-rgba:   hsl(var(--warn) / 0.18);
+    --accent-ink:       hsl(var(--bg));
+    --accent-foreground: var(--bg);
+    --destructive-foreground: var(--bg);
+    --muted-foreground: 48 8% 72%;
+    --border-shadcn:    var(--ink);
+    --input:            var(--ink);
+    --shadow-card:      6px 6px 0 hsl(var(--ink) / 0.22);
+    --shadow-card-sm:   4px 4px 0 hsl(var(--ink) / 0.22);
+  }
 }
 
 
@@ -169,6 +214,53 @@ body {
   overflow-x: hidden;
 }
 
+/* Match the two-position control to the selected theme before hydration. */
+.theme-switch {
+  flex: none;
+  min-height: 44px;
+  display: grid;
+  align-items: center;
+  touch-action: manipulation;
+}
+.theme-switch span {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--hairline-2);
+  background: hsl(var(--surface));
+}
+.theme-switch:hover span { border-color: hsl(var(--accent)); }
+.theme-switch span::before {
+  content: '';
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: hsl(var(--ink));
+}
+.theme-switch svg {
+  position: relative;
+  width: 2.35rem;
+  height: 2.1rem;
+  padding: .41rem;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  color: var(--ink-2-rgba);
+}
+.theme-switch svg:first-child { color: hsl(var(--bg)); }
+[data-theme="dark"] .theme-switch span::before {
+  transform: translateX(100%);
+  background: hsl(var(--accent));
+}
+[data-theme="dark"] .theme-switch svg:first-child { color: var(--ink-2-rgba); }
+[data-theme="dark"] .theme-switch svg:last-child { color: var(--accent-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .theme-switch span::before { transition: transform 160ms ease-out; }
+}
+@media (forced-colors: active) {
+  .theme-switch span::before { border: 2px solid Highlight; }
+}
+
 /* Subtle paper grain overlay */
 body::after {
   content: '';
@@ -185,7 +277,7 @@ button { font-family: inherit; cursor: pointer; border: 0; background: none; col
 a { color: inherit; text-decoration: none; }
 input, select, textarea { font-family: inherit; }
 
-::selection { background: hsl(var(--accent)); color: white; }
+::selection { background: hsl(var(--accent)); color: var(--accent-ink); }
 
 :focus-visible {
   outline: 2px solid hsl(var(--accent));
@@ -200,11 +292,13 @@ input, select, textarea { font-family: inherit; }
    Add a new utility here only when a pattern shows up in 3+ places.
    ============================================================================ */
 
+/* Keep label text separate from Tailwind's muted background color. */
+.text-muted { color: var(--ink-2-rgba); }
+
 @layer components {
 
   /* --- Text colors --- */
   .text-default       { color: hsl(var(--ink)); }
-  .text-muted         { color: var(--ink-2-rgba); }
   .text-subtle        { color: var(--ink-3-rgba); }
   .text-disabled      { color: var(--ink-4-rgba); }
 
@@ -292,7 +386,7 @@ input, select, textarea { font-family: inherit; }
     line-height: 1;
   }
   .pill-live {
-    color: white;
+    color: var(--accent-ink);
     background: hsl(var(--live));
     border-color: hsl(var(--live));
   }
@@ -300,11 +394,11 @@ input, select, textarea { font-family: inherit; }
     content: '';
     width: 5px; height: 5px;
     border-radius: 50%;
-    background: white;
+    background: currentColor;
     animation: eftbl-pulse 1.4s infinite;
   }
   .pill-open {
-    color: white;
+    color: var(--accent-ink);
     background: hsl(var(--accent));
     border-color: hsl(var(--accent));
   }
@@ -312,10 +406,10 @@ input, select, textarea { font-family: inherit; }
     content: '';
     width: 5px; height: 5px;
     border-radius: 50%;
-    background: white;
+    background: currentColor;
   }
   .pill-warn {
-    color: white;
+    color: var(--accent-ink);
     background: hsl(var(--warn));
     border-color: hsl(var(--warn));
   }
@@ -332,7 +426,7 @@ input, select, textarea { font-family: inherit; }
     gap: 2px;
     padding: 6px 11px;
     background: hsl(var(--ink));
-    color: white;
+    color: var(--accent-ink);
     font-family: var(--font-mono), ui-monospace, monospace;
     font-size: 12px;
     font-weight: 700;
@@ -356,10 +450,10 @@ input, select, textarea { font-family: inherit; }
   font-size: 10px;
   letter-spacing: 0;
 }
-  .handle-pill-qualify   { background: hsl(var(--accent)); color: white; }
-  .handle-pill-qualify::before { color: rgba(255, 255, 255, 0.7); }
-  .handle-pill-eliminated { background: var(--ink-3-rgba); color: white; }
-  .handle-pill-warn       { background: hsl(var(--warn)); color: white; }
+  .handle-pill-qualify   { background: hsl(var(--accent)); color: var(--accent-ink); }
+  .handle-pill-qualify::before { color: inherit; }
+  .handle-pill-eliminated { background: var(--ink-3-rgba); color: var(--accent-ink); }
+  .handle-pill-warn       { background: hsl(var(--warn)); color: var(--accent-ink); }
 
   /* --- Editorial display headlines --- */
   .display-h1 {
@@ -566,7 +660,7 @@ input, select, textarea { font-family: inherit; }
 
 .auth-button {
   background: hsl(var(--accent));
-  color: white;
+  color: var(--accent-ink);
   border: 1.5px solid hsl(var(--accent));
   padding: 14px 20px;
   font-family: var(--font-mono), ui-monospace, monospace;
@@ -723,7 +817,7 @@ input, select, textarea { font-family: inherit; }
 }
 .welcome-btn-primary {
   background: hsl(var(--accent));
-  color: white;
+  color: var(--accent-ink);
   padding: 16px 28px;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 11px;

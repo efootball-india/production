@@ -397,7 +397,7 @@ function TournamentCard({ tournament, player, isAdmin, isMod, myParticipation }:
         </div>
         <div
           className={`absolute bottom-4 left-4 label-strong z-10 ${
-            bannerUrl ? 'text-bg drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]' : isLightOverlay ? 'text-bg/90' : 'text-ink/80'
+            bannerUrl ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]' : isLightOverlay ? 'text-bg/90' : 'text-ink/80'
           }`}
         >
           {formatLabel}
@@ -467,7 +467,7 @@ function BannerFallback() {
       viewBox="0 0 1400 440"
       preserveAspectRatio="xMidYMid slice"
       className="w-full h-full block"
-      style={{ color: 'hsl(var(--accent))' }}
+      style={{ color: 'hsl(var(--pitch-lit))' }}
       aria-hidden="true"
     >
       <rect width="1400" height="440" fill="currentColor" />

@@ -54,7 +54,7 @@ export default async function TournamentsPage() {
           {isAdmin && (
             <Link
               href="/admin/tournaments/new"
-              className="bg-accent text-white border border-accent hover:bg-ink hover:border-ink transition-colors px-5 py-3 font-mono text-[11px] font-bold tracking-[0.18em] uppercase whitespace-nowrap"
+              className="bg-accent text-accent-foreground border border-accent hover:bg-ink hover:border-ink transition-colors px-5 py-3 font-mono text-[11px] font-bold tracking-[0.18em] uppercase whitespace-nowrap"
             >
               + New tournament
             </Link>

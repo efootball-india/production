@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { signOut } from '../app/actions/auth';
 import Logo from './Logo';
+import ThemeSwitch from './ThemeSwitch';
 
 type Props = {
   username: string | null;
@@ -66,7 +67,7 @@ export default function AppHeaderClient({
           gap: 20px;
         }
         .ah[data-minimal=true] .ah-inner {
-          justify-content: center;
+          justify-content: space-between;
         }
 
         .ah-logo {
@@ -166,7 +167,7 @@ export default function AppHeaderClient({
         .ah-signout {
           background: transparent;
           border: none;
-          color: hsl(var(--ink) / 0.42);
+          color: var(--ink-3-rgba);
           font-family: var(--font-mono), ui-monospace, monospace;
           font-size: 10px;
           font-weight: 700;
@@ -200,17 +201,30 @@ export default function AppHeaderClient({
 
         .ah[data-minimal=true] .ah-nav,
         .ah[data-minimal=true] .ah-right {
-          opacity: 0;
-          pointer-events: none;
+          display: none;
         }
 
+        @media (max-width: 990px) {
+          .ah-inner, .ah-right { gap: 12px; }
+          .ah-nav { gap: 14px; white-space: nowrap; }
+          .ah-username { max-width: 90px; }
+          .ah-admin-pill { display: none; }
+        }
+        @media (max-width: 860px) {
+          .ah-play-cta { display: none; }
+        }
         @media (max-width: 720px) {
           .ah-nav { display: none; }
-          .ah-play-cta { display: none; }
           .ah-signout { display: none; }
         }
         @media (max-width: 420px) {
-          .ah-username { max-width: 110px; font-size: 10px; }
+          .ah-username { font-size: 10px; }
+          .ah-logo svg { width: 78px; }
+        }
+        @media (max-width: 360px) {
+          .ah:has(.ah-directory) .ah-inner { padding-inline: .6rem; gap: .45rem; }
+          .ah:has(.ah-directory) .ah-right { gap: .45rem; }
+          .ah-logo svg { width: 68px; }
         }
       `}</style>
 
@@ -272,6 +286,7 @@ export default function AppHeaderClient({
               </Link>
             )}
           </div>
+          <ThemeSwitch />
         </div>
       </header>
     </>

@@ -63,7 +63,6 @@ export const metadata: Metadata = {
     ],
   },
   manifest: '/site.webmanifest',
-  themeColor: '#0a0a0a',
   robots: {
     index: true,
     follow: true,
@@ -76,7 +75,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Resolve the preference before any page content can paint. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          (function () {
+            var theme;
+            try { theme = localStorage.getItem('eftbl-theme'); } catch {}
+            if (theme !== 'dark' && theme !== 'light') {
+              theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.dataset.theme = theme;
+          })();
+        ` }} />
+      </head>
       <body className="font-sans antialiased">
         <Suspense fallback={null}>
           <NavigationProgress />

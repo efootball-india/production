@@ -430,11 +430,11 @@ function Styles() {
         color: hsl(var(--ink));
       }
       .pp-cons-num.accent { color: hsl(var(--accent)); font-size: 26px; }
-      .pp-cons-num.tier-diamond-text { color: #3C2A4D; }
-      .pp-cons-num.tier-platinum-text { color: #042C53; }
-      .pp-cons-num.tier-gold-text { color: #633806; }
+      .pp-cons-num.tier-diamond-text { color: var(--rank-diamond); }
+      .pp-cons-num.tier-platinum-text { color: var(--rank-platinum); }
+      .pp-cons-num.tier-gold-text { color: var(--rank-gold); }
       .pp-cons-num.tier-silver-text { color: hsl(var(--ink)); }
-      .pp-cons-num.tier-bronze-text { color: #4A1B0C; }
+      .pp-cons-num.tier-bronze-text { color: var(--rank-bronze); }
 
       .pp-cons-lbl {
         font-family: var(--font-mono), ui-monospace, monospace;
@@ -655,20 +655,20 @@ function Styles() {
         font-family: var(--font-mono), ui-monospace, monospace;
         font-size: 9px; font-weight: 700;
         letter-spacing: 0.18em; text-transform: uppercase;
-        color: #BA7517;
+        color: var(--rank-gold);
         margin-bottom: 8px;
       }
       .pp-champ-row {
         display: flex; align-items: center; gap: 10px;
         padding: 12px 14px;
-        background: #FAEEDA;
+        background: var(--warn-dim-rgba);
         border: 1px solid #FAC775;
         text-decoration: none;
         color: hsl(var(--ink));
         margin-bottom: 6px;
       }
       .pp-champ-row .trophy {
-        font-size: 16px; color: #BA7517;
+        font-size: 16px; color: var(--rank-gold);
         flex-shrink: 0;
       }
       .pp-champ-row .name {
@@ -679,7 +679,7 @@ function Styles() {
       }
       .pp-champ-row .arrow {
         font-family: var(--font-sans), system-ui, sans-serif;
-        font-weight: 900; color: #BA7517;
+        font-weight: 900; color: var(--rank-gold);
       }
       .pp-tourney-list {
         background: hsl(var(--surface));

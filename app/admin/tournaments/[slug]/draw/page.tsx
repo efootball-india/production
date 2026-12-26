@@ -915,7 +915,7 @@ const STYLES_CSS = `
     text-align: center;
   }
   .dr-complete-btn {
-    background: hsl(var(--accent)); color: #fff;
+    background: hsl(var(--accent)); color: var(--accent-ink);
     border: 1px solid hsl(var(--accent));
     padding: 14px 28px;
     font-family: var(--font-mono), ui-monospace, monospace;
@@ -995,6 +995,6 @@ const STYLES_CSS = `
     background: transparent;
     cursor: pointer; flex-shrink: 0;
   }
-  .dr-danger-btn:hover { background: hsl(var(--warn)); color: #fff; }
+  .dr-danger-btn:hover { background: hsl(var(--warn)); color: var(--accent-ink); }
   .dr-danger-btn:disabled { opacity: 0.5; cursor: wait; }
 `;

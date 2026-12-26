@@ -180,7 +180,7 @@ export default async function TournamentLayout({
                 fontWeight: 700,
                 letterSpacing: '0.20em',
                 textTransform: 'uppercase',
-                color: 'rgba(255, 255, 255, 0.85)',
+                color: 'hsl(var(--accent-foreground) / 0.85)',
                 marginBottom: '8px',
               }}
             >
@@ -193,7 +193,7 @@ export default async function TournamentLayout({
                 fontSize: '22px',
                 lineHeight: 1,
                 letterSpacing: '-0.025em',
-                color: '#FFFFFF',
+                color: 'var(--accent-ink)',
                 marginBottom: '8px',
               }}
             >
@@ -204,7 +204,7 @@ export default async function TournamentLayout({
                 fontFamily: 'var(--font-sans), system-ui, sans-serif',
                 fontSize: '13px',
                 lineHeight: 1.45,
-                color: 'rgba(255, 255, 255, 0.75)',
+                color: 'hsl(var(--accent-foreground) / 0.85)',
                 marginBottom: '14px',
                 maxWidth: '460px',
               }}
@@ -220,8 +220,8 @@ export default async function TournamentLayout({
                 letterSpacing: '0.18em',
                 textTransform: 'uppercase',
                 color: 'hsl(var(--accent))',
-                background: '#FFFFFF',
-                border: '1px solid #FFFFFF',
+                background: 'var(--accent-ink)',
+                border: '1px solid var(--accent-ink)',
                 padding: '9px 16px',
                 lineHeight: 1,
               }}
@@ -272,7 +272,7 @@ export default async function TournamentLayout({
           if (!regOpen) return tournament.status==='registration_open' ? <b>Registration closed</b> : null;
           if (capacityFull) return <b>Tournament full</b>;
           return <Link href={registrationPath(tournament.slug)}
-            className="inline-block bg-accent text-white hover:bg-ink transition-colors px-6 py-3 font-mono text-sm font-bold tracking-wider uppercase">
+            className="inline-block bg-accent text-accent-foreground hover:bg-ink transition-colors px-6 py-3 font-mono text-sm font-bold tracking-wider uppercase">
             Register for tournament →
           </Link>;
         })()}
@@ -287,7 +287,7 @@ export default async function TournamentLayout({
           <div className="flex gap-1.5 flex-wrap">
             {(!conference || tournament.status === 'registration_open') && <Link
               href={`/admin/tournaments/${tournament.slug}/draw`}
-              className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-status-ok hover:border-status-ok hover:text-white transition-colors px-3 py-2 leading-none"
+              className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-accent hover:border-accent hover:text-accent-foreground transition-colors px-3 py-2 leading-none"
             >
               {conference ? 'Seeds & draw' : drawState.status === 'completed'
                 ? 'Draw'
@@ -298,7 +298,7 @@ export default async function TournamentLayout({
             {!conference && drawState.status === 'completed' && (
               <Link
                 href={`/admin/tournaments/${tournament.slug}/fixtures`}
-                className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-status-ok hover:border-status-ok hover:text-white transition-colors px-3 py-2 leading-none"
+                className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-accent hover:border-accent hover:text-accent-foreground transition-colors px-3 py-2 leading-none"
               >
                 Fixtures
               </Link>
@@ -306,14 +306,14 @@ export default async function TournamentLayout({
             {!conference && hasFixtures && (
               <Link
                 href={`/admin/tournaments/${tournament.slug}/matches`}
-                className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-status-ok hover:border-status-ok hover:text-white transition-colors px-3 py-2 leading-none"
+                className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-accent hover:border-accent hover:text-accent-foreground transition-colors px-3 py-2 leading-none"
               >
                 All matches
               </Link>
             )}
             <Link
               href={`/admin/tournaments/${tournament.slug}/manage`}
-              className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-status-ok hover:border-status-ok hover:text-white transition-colors px-3 py-2 leading-none"
+              className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-accent hover:border-accent hover:text-accent-foreground transition-colors px-3 py-2 leading-none"
             >
               Manage
             </Link>
@@ -329,7 +329,7 @@ export default async function TournamentLayout({
           <div className="flex gap-1.5 flex-wrap">
             <Link
               href={`/admin/tournaments/${tournament.slug}/queue`}
-              className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-status-warn hover:border-status-warn hover:text-white transition-colors px-3 py-2 leading-none"
+              className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-warn hover:border-warn hover:text-accent-foreground transition-colors px-3 py-2 leading-none"
             >
               Match queue
             </Link>
@@ -352,7 +352,7 @@ function BannerFallback() {
       viewBox="0 0 1400 440"
       preserveAspectRatio="xMidYMid slice"
       className="w-full h-full block"
-      style={{ color: 'hsl(var(--accent))' }}
+      style={{ color: 'hsl(var(--pitch-lit))' }}
       aria-hidden="true"
     >
       <rect width="1400" height="440" fill="currentColor" />

@@ -246,7 +246,7 @@ export default function AddPlayersSheet({ slug, allPlayers, alreadyRegisteredIds
           letter-spacing: 0.14em; text-transform: uppercase;
           background: hsl(var(--accent));
           border: 1px solid hsl(var(--accent));
-          color: #fff;
+          color: var(--accent-ink);
           padding: 12px;
           cursor: pointer;
         }

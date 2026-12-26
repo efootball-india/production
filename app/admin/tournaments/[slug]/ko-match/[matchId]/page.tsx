@@ -1,3 +1,4 @@
+import { conferenceOf } from '@/lib/conference';
 // PASS-3-PAGE-KO-MATCH
 import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
@@ -28,10 +29,11 @@ export default async function KoMatchPage({
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug')
+    .select('settings, id, name, slug')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+params.slug);
 
   const { data: match } = await supabase
     .from('matches')

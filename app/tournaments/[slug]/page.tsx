@@ -1,3 +1,5 @@
+import { conferenceOf } from '@/lib/conference';
+import ConferenceBoard from '../../../components/ConferenceBoard';
 // PASS-44-FIXTURES-TAB (editorial · admin inline edit)
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -20,16 +22,17 @@ export default async function FixturesTab({
   searchParams,
 }: {
   params: { slug: string };
-  searchParams: { registered?: string; withdrawn?: string; error?: string; walkover?: string; ok?: string };
+  searchParams: { mine?:string; registered?: string; withdrawn?: string; error?: string; walkover?: string; ok?: string };
 }) {
   const supabase = createClient();
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug, status, format, starts_at, max_participants')
+    .select('settings, status, slug, id, name, format, starts_at, max_participants')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) return <ConferenceBoard tournament={tournament} view="fixtures" error={searchParams.error} mine={searchParams.mine==="1"}/>;
 
   const player = await getCurrentPlayer();
   const isMod = !!player && ['moderator', 'admin', 'super_admin'].includes(player.role);

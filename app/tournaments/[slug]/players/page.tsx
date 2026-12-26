@@ -1,3 +1,4 @@
+import { conferenceOf, conferences } from '@/lib/conference';
 // PASS-46-PLAYERS-TAB (editorial · linked profiles)
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -10,11 +11,12 @@ export default async function PlayersTab({ params }: { params: { slug: string } 
   const supabase = createClient();
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id')
+    .select('id, settings')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
 
+  const draw = conferenceOf(tournament.settings)?.published;
   const { data: participants } = await supabase
     .from('tournament_participants')
     .select(`
@@ -56,6 +58,7 @@ export default async function PlayersTab({ params }: { params: { slug: string } 
         <div className="ptab-head">REGISTERED · {active.length}</div>
         <div className="ptab-list">
           {active.map((p: any) => {
+            const group = draw?.groups.findIndex(ids => ids.includes(p.id)) ?? -1;
             const username = p.player?.username;
             const displayName = p.player?.display_name ?? username ?? '?';
             const initial = (displayName.charAt(0) || '?').toUpperCase();
@@ -83,6 +86,7 @@ export default async function PlayersTab({ params }: { params: { slug: string } 
                 <div className="ptab-body">
                   <div className="ptab-name-row">
                     <span className="ptab-name">{displayName}</span>
+                    {draw && group >= 0 && <span className="ptab-group">CONF {conferences[group]} · SEED {draw.seeds.indexOf(p.id)+1}</span>}
                     {p.country?.group_label && (
                       <span className="ptab-group">GROUP {p.country.group_label}</span>
                     )}

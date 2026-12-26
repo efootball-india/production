@@ -62,15 +62,9 @@ export default function BottomNav() {
           transition: color 0.15s ease;
         }
         .bn-tab:hover { color: hsl(var(--ink)); }
-        .bn-tab.active { color: hsl(var(--ink)); }
-        .bn-tab.active::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 30%;
-          right: 30%;
-          height: 3px;
-          background: hsl(var(--accent));
+        .bn-tab.active {
+          color: hsl(var(--ink));
+          background: linear-gradient(hsl(var(--accent)), hsl(var(--accent))) top center / 40% 3px no-repeat;
         }
 
         .bn-play {

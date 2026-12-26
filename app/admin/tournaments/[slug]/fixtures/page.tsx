@@ -1,3 +1,4 @@
+import { conferenceOf } from '@/lib/conference';
 // PASS-2-PAGE-ADMIN-FIXTURES
 import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
@@ -20,10 +21,11 @@ export default async function AdminFixturesPage({
   const supabase = createClient();
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug, matchday_deadlines')
+    .select('settings, id, name, slug, matchday_deadlines')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+params.slug);
 
   const generated = await fixturesExist(tournament.id);
   const deadlines = tournament.matchday_deadlines as Record<string, string> ?? {};

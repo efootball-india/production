@@ -1,3 +1,4 @@
+import { conferenceOf } from '@/lib/conference';
 // PASS-2-PAGE-MOD-QUEUE
 import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
@@ -19,10 +20,11 @@ export default async function ModQueuePage({
   const supabase = createClient();
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug')
+    .select('settings, id, name, slug')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+params.slug);
 
   // Disputed matches
   const { data: disputed } = await supabase

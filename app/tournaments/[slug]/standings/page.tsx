@@ -1,3 +1,5 @@
+import { conferenceOf } from '@/lib/conference';
+import ConferenceBoard from '../../../../components/ConferenceBoard';
 // PASS-46-STANDINGS-TAB (added GF · GA · GD columns + responsive collapse)
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -9,10 +11,11 @@ export default async function StandingsTab({ params }: { params: { slug: string 
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id')
+    .select('settings, status, slug, id')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) return <ConferenceBoard tournament={tournament} view="standings"/>;
 
   const { data: stage } = await supabase
     .from('stages')

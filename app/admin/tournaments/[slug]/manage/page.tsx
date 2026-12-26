@@ -1,9 +1,13 @@
+import { conferenceDateInput } from '@/lib/registration';
+import RegistrationLink from '../../../../../components/RegistrationLink';
+import { conferenceOf } from '@/lib/conference';
+import { EditConference, ConferencePreview } from '../../../../../components/ConferenceFormat';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import DangerActionButton from '../../../../../components/DangerActionButton';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentPlayer } from '@/lib/player';
-import { FORMAT_LABELS } from '@/lib/tournaments';
+import { tournamentFormat } from '@/lib/tournaments';
 import { updateTournament, cancelTournament } from '../../../../actions/tournaments';
 import { resetKnockoutBracket } from '../../../../actions/knockout';
 import AddPlayersSheet from '../../../../../components/AddPlayersSheet';
@@ -31,6 +35,8 @@ export default async function ManageTournamentPage({
     .maybeSingle();
   if (!tournament) notFound();
 
+  const conference = conferenceOf(tournament.settings);
+  const locked = !!conference && tournament.status !== 'registration_open';
   const { data: koStage } = await supabase
     .from('stages')
     .select('id')
@@ -105,6 +111,8 @@ export default async function ManageTournamentPage({
           </div>
         </header>
 
+        {tournament.status==='registration_open' && tournament.slug!=='eftbl-world-cup' && <RegistrationLink slug={tournament.slug}/>}
+        {conference && <Link className="mg-btn mg-btn-primary mb-5" href={locked ? `/tournaments/${params.slug}` : `/admin/tournaments/${params.slug}/draw`}>{locked ? 'View fixtures' : 'Seeds & draw'} →</Link>}
         <nav className="mg-tabs">
           <Link
             href={`/admin/tournaments/${tournament.slug}/manage`}
@@ -179,7 +187,7 @@ export default async function ManageTournamentPage({
           <SettingsTab tournament={tournament} koPlayed={koPlayed} />
         )}
         {tab === 'players' && (
-          <PlayersTab
+          <PlayersTab locked={locked}
             slug={tournament.slug}
             participants={participants}
             allPlayers={allPlayers}
@@ -193,10 +201,12 @@ export default async function ManageTournamentPage({
 }
 
 function SettingsTab({ tournament, koPlayed }: { tournament: any; koPlayed: number }) {
-  const formatLabel = FORMAT_LABELS[tournament.format as keyof typeof FORMAT_LABELS] ?? tournament.format;
+  const conference = conferenceOf(tournament.settings);
+  const formatLabel = tournamentFormat(tournament);
 
   const fmtDateTimeLocal = (iso: string | null) => {
     if (!iso) return '';
+    if (conference) return conferenceDateInput(iso);
     const d = new Date(iso);
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -278,14 +288,16 @@ function SettingsTab({ tournament, koPlayed }: { tournament: any; koPlayed: numb
               value={formatLabel}
               disabled
             />
-            <div className="mg-hint">Cannot be changed after tournament creation.</div>
+            <div className="mg-hint">{conference ? 'Conference settings lock when you publish the draw.' : 'Cannot be changed after tournament creation.'}</div>
           </div>
         </section>
 
         <section className="mg-section">
           <div className="mg-section-head">CAPACITY & DATES</div>
 
-          <div className="mg-field">
+          {conference ? (conference.published || isCancelled
+            ? <div className="max-w-md mb-6"><ConferencePreview value={conference} title="Published format"/></div>
+            : <EditConference initial={conference}/>) : <div className="mg-field">
             <label htmlFor="mg-max" className="mg-label">Max participants</label>
             <input
               id="mg-max"
@@ -296,11 +308,11 @@ function SettingsTab({ tournament, koPlayed }: { tournament: any; koPlayed: numb
               min={2}
               max={256}
             />
-          </div>
+          </div>}
 
           <div className="mg-grid-2">
             <div className="mg-field">
-              <label htmlFor="mg-reg-close" className="mg-label">Registration closes</label>
+              <label htmlFor="mg-reg-close" className="mg-label">Registration closes{conference && " (IST)"}</label>
               <input
                 id="mg-reg-close"
                 name="registration_closes_at"
@@ -310,7 +322,7 @@ function SettingsTab({ tournament, koPlayed }: { tournament: any; koPlayed: numb
               />
             </div>
             <div className="mg-field">
-              <label htmlFor="mg-starts" className="mg-label">Tournament starts</label>
+              <label htmlFor="mg-starts" className="mg-label">Tournament starts{conference && " (IST)"}</label>
               <input
                 id="mg-starts"
                 name="starts_at"
@@ -361,7 +373,7 @@ function SettingsTab({ tournament, koPlayed }: { tournament: any; koPlayed: numb
           <span>DANGER ZONE</span>
         </div>
 
-        <div className="mg-danger-row">
+        {!conference && <div className="mg-danger-row">
           <div className="mg-danger-info">
             <div className="mg-danger-name">Reset bracket</div>
             <div className="mg-danger-desc">
@@ -376,7 +388,7 @@ function SettingsTab({ tournament, koPlayed }: { tournament: any; koPlayed: numb
             label="Reset bracket"
             confirmMessage="Reset bracket? This deletes all current KO matches and seeds. Cannot be undone."
           />
-        </div>
+        </div>}
 
         {!isCancelled && (
           <div className="mg-danger-row">
@@ -415,7 +427,9 @@ function PlayersTab({
   participants,
   allPlayers,
   currentUserId,
+  locked,
 }: {
+  locked: boolean;
   slug: string;
   participants: any[];
   allPlayers: any[];
@@ -431,7 +445,7 @@ function PlayersTab({
   return (
     <>
       <div className="mg-players-head">
-        <div>
+        <div className="mg-player-totals">
           <div className="mg-players-stat">
             <span className="big">{registered.length}</span>
             <span className="lbl">REGISTERED</span>
@@ -443,11 +457,11 @@ function PlayersTab({
             </div>
           )}
         </div>
-        <AddPlayersSheet
+        {!locked && <AddPlayersSheet
           slug={slug}
           allPlayers={allPlayers}
           alreadyRegisteredIds={alreadyRegisteredIds}
-        />
+        />}
       </div>
 
       {registered.length === 0 ? (
@@ -458,7 +472,7 @@ function PlayersTab({
       ) : (
         <div className="mg-player-list">
           {registered.map((p) => (
-            <PlayerRow
+            <PlayerRow locked={locked}
               key={p.id}
               participant={p}
               slug={slug}
@@ -473,7 +487,7 @@ function PlayersTab({
           <div className="mg-players-section-head">WITHDRAWN · {withdrawn.length}</div>
           <div className="mg-player-list mg-player-list-dim">
             {withdrawn.map((p) => (
-              <PlayerRow
+              <PlayerRow locked={locked}
                 key={p.id}
                 participant={p}
                 slug={slug}
@@ -491,7 +505,9 @@ function PlayerRow({
   participant,
   slug,
   currentUserId,
+  locked,
 }: {
+  locked: boolean;
   participant: any;
   slug: string;
   currentUserId: string;
@@ -537,7 +553,7 @@ function PlayerRow({
           {country && <span> · {country}</span>}
         </div>
       </div>
-      <PlayerRowActions
+      {!locked && <PlayerRowActions
         slug={slug}
         participantId={p.id}
         playerId={p.player_id}
@@ -545,7 +561,7 @@ function PlayerRow({
         currentRole={role}
         isCurrentUser={isMe}
         status={p.status}
-      />
+      />}
     </div>
   );
 }
@@ -658,13 +674,9 @@ function Styles() {
         text-decoration: none;
       }
       .mg-tab:hover { color: hsl(var(--ink)); }
-      .mg-tab.active { color: hsl(var(--ink)); }
-      .mg-tab.active::after {
-        content: '';
-        position: absolute;
-        bottom: -1px; left: 0; right: 0;
-        height: 2px;
-        background: hsl(var(--ink));
+      .mg-tab.active {
+        color: hsl(var(--ink));
+        box-shadow: 0 2px currentColor;
       }
 
       .mg-banner {
@@ -886,7 +898,7 @@ function Styles() {
         border-bottom: 1px solid hsl(var(--ink));
         flex-wrap: wrap;
       }
-      .mg-players-head > div:first-child {
+      .mg-player-totals {
         display: flex; gap: 22px; align-items: baseline;
       }
       .mg-players-stat {

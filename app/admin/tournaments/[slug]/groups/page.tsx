@@ -1,6 +1,7 @@
+import { conferenceOf } from '@/lib/conference';
 // PASS-2-PAGE-GROUPS
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getGroupStandings } from '@/lib/fixtures';
 
@@ -9,10 +10,11 @@ export default async function GroupsPage({ params }: { params: { slug: string } 
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug')
+    .select('settings, id, name, slug')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+params.slug);
 
   const { data: stage } = await supabase
     .from('stages')

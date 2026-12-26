@@ -1,7 +1,8 @@
+import { conferenceOf } from '@/lib/conference';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentPlayer } from '@/lib/player';
-import { listTournaments, FORMAT_LABELS, STATUS_LABELS } from '@/lib/tournaments';
+import { listTournaments, tournamentFormat, STATUS_LABELS } from '@/lib/tournaments';
 import { getPlayerStats } from '@/lib/stats';
 import ProfileHero from '../components/ProfileHero';
 import { getPlayerConsistency, getConsistencyRanking, seasonWindow } from '@/lib/consistency';
@@ -183,9 +184,9 @@ function FeaturedCupCard({ tournament, player, myParticipation }: any) {
     if (isOfflineRegistration) {
       if (isRegistered) primary = { label: "You're in · View →", href: `/tournaments/${t.slug}` };
       else primary = { label: 'Invite only · View →', href: `/tournaments/${t.slug}` };
-    } else if (!player) primary = { label: 'Sign in to register →', href: '/signin' };
+    } else if (!player) primary = { label: 'Register →', href: `/register/${t.slug}` };
     else if (isRegistered) primary = { label: "You're in · View →", href: `/tournaments/${t.slug}` };
-    else primary = { label: 'Register now →', href: `/tournaments/${t.slug}` };
+    else primary = { label: 'Register now →', href: `/register/${t.slug}` };
   } else if (status === 'in_progress') {
     primary = { label: 'View tournament →', href: `/tournaments/${t.slug}` };
   } else if (status === 'completed') {
@@ -212,7 +213,7 @@ function FeaturedCupCard({ tournament, player, myParticipation }: any) {
       ? '● LIVE'
       : (STATUS_LABELS[status as keyof typeof STATUS_LABELS] ?? status).toUpperCase();
 
-  const formatLabel = FORMAT_LABELS[t.format as keyof typeof FORMAT_LABELS] ?? t.format;
+  const formatLabel = tournamentFormat(t);
 
   return (
     <div className="card-brutalist mt-10 overflow-hidden">
@@ -307,6 +308,7 @@ function TournamentCard({ tournament, player, isAdmin, isMod, myParticipation }:
   const t = tournament;
   const status = t.status as string;
   const isRegistered = !!myParticipation && myParticipation.status === 'registered';
+  const conference = conferenceOf(t.settings);
   const hasCountry = !!myParticipation?.countryId;
   const bannerUrl: string | null = t.banner_image_url ?? null;
 
@@ -318,13 +320,13 @@ function TournamentCard({ tournament, player, isAdmin, isMod, myParticipation }:
     if (isOfflineRegistration) {
       if (isRegistered) primary = { label: "You're in · View →", href: `/tournaments/${t.slug}` };
       else primary = { label: 'Invite only · View →', href: `/tournaments/${t.slug}` };
-    } else if (!player) primary = { label: 'Sign in to register →', href: '/signin' };
+    } else if (!player) primary = { label: 'Register →', href: `/register/${t.slug}` };
     else if (isRegistered) primary = { label: "You're in · View →", href: `/tournaments/${t.slug}` };
-    else primary = { label: 'Register →', href: `/tournaments/${t.slug}` };
+    else primary = { label: 'Register →', href: `/register/${t.slug}` };
   } else if (status === 'registration_closed') {
     primary = { label: 'View tournament →', href: `/tournaments/${t.slug}` };
   } else if (status === 'in_progress') {
-    if (isRegistered && hasCountry) {
+    if (isRegistered && (hasCountry || conference)) {
       primary = { label: 'Your matches →', href: `/play/${t.slug}` };
       secondary.push({ label: 'Standings', href: `/tournaments/${t.slug}/groups` });
       secondary.push({ label: 'Bracket', href: `/tournaments/${t.slug}/bracket` });
@@ -344,13 +346,13 @@ function TournamentCard({ tournament, player, isAdmin, isMod, myParticipation }:
     if (status === 'registration_closed' || status === 'registration_open') {
       adminLinks.push({ label: 'Draw', href: `/admin/tournaments/${t.slug}/draw` });
     }
-    if (status === 'in_progress' || status === 'registration_closed') {
+    if (!conference && (status === 'in_progress' || status === 'registration_closed')) {
       adminLinks.push({ label: 'Fixtures', href: `/admin/tournaments/${t.slug}/fixtures` });
       adminLinks.push({ label: 'All matches', href: `/admin/tournaments/${t.slug}/matches` });
     }
   }
   if (isMod && status === 'in_progress') {
-    adminLinks.push({ label: 'Queue', href: `/admin/tournaments/${t.slug}/queue` });
+    adminLinks.push(conference ? { label: 'Fixtures', href: `/tournaments/${t.slug}` } : { label: 'Queue', href: `/admin/tournaments/${t.slug}/queue` });
   }
 
   const gradientClass =
@@ -376,7 +378,7 @@ function TournamentCard({ tournament, player, isAdmin, isMod, myParticipation }:
       ? '● OPEN'
       : (STATUS_LABELS[status as keyof typeof STATUS_LABELS] ?? status).toUpperCase();
 
-  const formatLabel = FORMAT_LABELS[t.format as keyof typeof FORMAT_LABELS] ?? t.format;
+  const formatLabel = tournamentFormat(t);
   const isLightOverlay = status === 'in_progress' || status === 'registration_open';
 
   return (

@@ -121,7 +121,7 @@ export async function getFixtureTickerData(
 
   const { data: participants } = await supabase
     .from('tournament_participants')
-    .select('id, player_id, country:countries(name, code, group_label), player:players(username)')
+    .select('id, player_id, country:countries(name, code, group_label), player:players(username, display_name)')
     .in('id', participantIds);
   const participantById = new Map<string, any>();
   for (const p of (participants ?? [])) participantById.set(p.id, p);
@@ -138,8 +138,8 @@ export async function getFixtureTickerData(
 
     const homeUsername = home.player?.username ?? null;
     const awayUsername = away.player?.username ?? null;
-    const homeCountry = home.country?.name ?? null;
-    const awayCountry = away.country?.name ?? null;
+    const homeCountry = home.country?.name ?? home.player?.display_name ?? homeUsername;
+    const awayCountry = away.country?.name ?? away.player?.display_name ?? awayUsername;
     if (!homeUsername || !awayUsername || !homeCountry || !awayCountry) continue;
 
     const homeId: string = home.id;

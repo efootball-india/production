@@ -1,3 +1,4 @@
+import { registrationPath, registrationSlug, withRegistration } from '@/lib/registration';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { completeOnboarding } from '../actions/profile';
@@ -6,11 +7,12 @@ import { PLATFORM_OPTIONS, SECURITY_QUESTIONS } from '@/lib/player';
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: { error?: string };
+  searchParams: { error?: string; join?:string };
 }) {
+  const join=registrationSlug(searchParams.join);
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/signin');
+  if (!user) redirect(withRegistration('/signin',join));
 
   const { data: existing } = await supabase
     .from('players')
@@ -19,7 +21,7 @@ export default async function OnboardingPage({
     .maybeSingle();
 
   if (existing && existing.username && existing.platform && existing.security_question) {
-    redirect('/home');
+    redirect(registrationPath(join,'/home'));
   }
 
   return (
@@ -36,10 +38,12 @@ export default async function OnboardingPage({
         )}
 
         <form action={completeOnboarding} className="auth-form">
+          <input type="hidden" name="join" value={join}/>
           <div className="auth-field">
             <label htmlFor="username" className="auth-label">In-game name *</label>
             <input
               id="username" name="username" type="text" required
+              defaultValue={existing?.username ?? (user.email?.endsWith('@users.eftbl.app') ? user.email.split('@')[0] : '')}
               minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+"
               className="auth-input" placeholder="e.g. ragemode_99"
             />
@@ -129,7 +133,7 @@ export default async function OnboardingPage({
             </div>
           </div>
 
-          <button type="submit" className="auth-button">Enter eFTBL →</button>
+          <button type="submit" className="auth-button">{join ? 'Continue to registration →' : 'Enter eFTBL →'}</button>
         </form>
       </div>
     </main>

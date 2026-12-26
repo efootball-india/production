@@ -1,11 +1,13 @@
+import RegistrationLink from '../../../components/RegistrationLink';
+import { registrationPath } from '@/lib/registration';
+import { conferenceOf } from '@/lib/conference';
 // PASS-46-TOURNAMENT-LAYOUT (Goal of the Tournament banner, anchor tag fixed)
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getTournamentBySlug, isCurrentUserRegistered, FORMAT_LABELS, STATUS_LABELS } from '@/lib/tournaments';
+import { getTournamentBySlug, isCurrentUserRegistered, tournamentFormat, STATUS_LABELS } from '@/lib/tournaments';
 import { getCurrentPlayer, isProfileComplete } from '@/lib/player';
 import { getDrawState } from '@/lib/draw';
 import { fixturesExist } from '@/lib/fixtures';
-import { registerForTournament, withdrawFromTournament } from '../../actions/tournaments';
 import TournamentTabs from '../../../components/TournamentTabs';
 
 type EyebrowTone = 'live' | 'ok' | 'subtle' | 'warn';
@@ -49,6 +51,7 @@ export default async function TournamentLayout({
   const profileOk = player ? isProfileComplete(player) : false;
   const isAdmin = player?.role === 'admin' || player?.role === 'super_admin';
   const isMod = isAdmin || player?.role === 'moderator';
+  const conference = conferenceOf(tournament.settings);
   const drawState = await getDrawState(tournament.id);
   const hasFixtures = await fixturesExist(tournament.id);
 
@@ -57,7 +60,7 @@ export default async function TournamentLayout({
   const regOpen = tournament.status === 'registration_open' &&
     (!tournament.registration_closes_at || new Date(tournament.registration_closes_at) > new Date());
 
-  const formatLabel = FORMAT_LABELS[tournament.format as keyof typeof FORMAT_LABELS] ?? tournament.format;
+  const formatLabel = tournamentFormat(tournament);
   const eyebrow = getEyebrow(tournament.status);
   const dateMeta = getDateMeta(tournament.status, tournament.starts_at);
   const capacityValue = `${registeredCount}${tournament.max_participants ? ` / ${tournament.max_participants}` : ''}`;
@@ -260,63 +263,18 @@ export default async function TournamentLayout({
             );
           }
 
-          return (
-            <>
-              {!player && (
-                <Link
-                  href="/signin"
-                  className="inline-block bg-accent text-white border border-accent hover:bg-ink hover:border-ink transition-colors px-5 py-3 font-mono text-[11px] font-bold tracking-[0.18em] uppercase"
-                >
-                  Sign in to register
-                </Link>
-              )}
-
-              {player && !profileOk && (
-                <Link
-                  href="/profile/edit"
-                  className="inline-block bg-accent text-white border border-accent hover:bg-ink hover:border-ink transition-colors px-5 py-3 font-mono text-[11px] font-bold tracking-[0.18em] uppercase"
-                >
-                  Complete profile to register
-                </Link>
-              )}
-
-              {player && profileOk && !isRegistered && regOpen && !capacityFull && (
-                <form action={registerForTournament}>
-                  <input type="hidden" name="slug" value={tournament.slug} />
-                  <button
-                    type="submit"
-                    className="bg-accent text-white border border-accent hover:bg-ink hover:border-ink transition-colors px-6 py-3 font-mono text-[11px] font-bold tracking-[0.18em] uppercase cursor-pointer"
-                  >
-                    Register →
-                  </button>
-                </form>
-              )}
-
-              {player && profileOk && !isRegistered && regOpen && capacityFull && (
-                <span className="label">Tournament is full</span>
-              )}
-
-              {player && profileOk && isRegistered && tournament.status === 'registration_open' && (
-                <form action={withdrawFromTournament}>
-                  <input type="hidden" name="slug" value={tournament.slug} />
-                  <input type="hidden" name="tournament_id" value={tournament.id} />
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span className="label-strong text-status-ok">✓ You're in</span>
-                    <button
-                      type="submit"
-                      className="border border-hairline-strong hover:border-ink-strong text-default hover:bg-ink hover:text-bg transition-colors px-3 py-2 font-mono text-[10px] font-bold tracking-[0.14em] uppercase cursor-pointer"
-                    >
-                      Withdraw
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {player && profileOk && isRegistered && tournament.status !== 'registration_open' && (
-                <span className="label-strong text-status-ok">✓ You're in this tournament</span>
-              )}
-            </>
-          );
+          if (isRegistered) {
+            return <div className="flex flex-wrap gap-4 items-center">
+              <b className="text-accent">✓ You’re registered</b>
+              {tournament.status==='registration_open' && <Link className="underline" href={registrationPath(tournament.slug)}>Manage registration</Link>}
+            </div>;
+          }
+          if (!regOpen) return tournament.status==='registration_open' ? <b>Registration closed</b> : null;
+          if (capacityFull) return <b>Tournament full</b>;
+          return <Link href={registrationPath(tournament.slug)}
+            className="inline-block bg-accent text-white hover:bg-ink transition-colors px-6 py-3 font-mono text-sm font-bold tracking-wider uppercase">
+            Register for tournament →
+          </Link>;
         })()}
       </div>
 
@@ -325,18 +283,19 @@ export default async function TournamentLayout({
           <div className="font-mono text-[9px] font-bold tracking-[0.18em] uppercase text-status-ok mb-2">
             ADMIN
           </div>
+          {tournament.status==='registration_open' && tournament.slug!=='eftbl-world-cup' && <RegistrationLink slug={tournament.slug}/>}
           <div className="flex gap-1.5 flex-wrap">
-            <Link
+            {(!conference || tournament.status === 'registration_open') && <Link
               href={`/admin/tournaments/${tournament.slug}/draw`}
               className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-status-ok hover:border-status-ok hover:text-white transition-colors px-3 py-2 leading-none"
             >
-              {drawState.status === 'completed'
+              {conference ? 'Seeds & draw' : drawState.status === 'completed'
                 ? 'Draw'
                 : drawState.status === 'in_progress'
                 ? 'Continue draw'
                 : 'Set up draw'}
-            </Link>
-            {drawState.status === 'completed' && (
+            </Link>}
+            {!conference && drawState.status === 'completed' && (
               <Link
                 href={`/admin/tournaments/${tournament.slug}/fixtures`}
                 className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-status-ok hover:border-status-ok hover:text-white transition-colors px-3 py-2 leading-none"
@@ -344,7 +303,7 @@ export default async function TournamentLayout({
                 Fixtures
               </Link>
             )}
-            {hasFixtures && (
+            {!conference && hasFixtures && (
               <Link
                 href={`/admin/tournaments/${tournament.slug}/matches`}
                 className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase border border-ink-strong text-ink hover:bg-status-ok hover:border-status-ok hover:text-white transition-colors px-3 py-2 leading-none"
@@ -362,7 +321,7 @@ export default async function TournamentLayout({
         </div>
       )}
 
-      {isMod && hasFixtures && (
+      {isMod && !conference && hasFixtures && (
         <div className="mb-3">
           <div className="font-mono text-[9px] font-bold tracking-[0.18em] uppercase text-status-warn mb-2">
             MOD

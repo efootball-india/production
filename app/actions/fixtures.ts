@@ -2,6 +2,7 @@
 'use server';
 
 import { logAdminAction } from '@/lib/admin-log';
+import { conferenceOf } from '@/lib/conference';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -44,8 +45,9 @@ export async function generateFixtures(formData: FormData) {
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id').eq('slug', slug).maybeSingle();
+    .select('id, settings').eq('slug', slug).maybeSingle();
   if (!tournament) redirect('/');
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+slug);
 
   await generateGroupFixtures(tournament.id);
 
@@ -69,8 +71,9 @@ export async function setMatchdayDeadlines(formData: FormData) {
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id').eq('slug', slug).maybeSingle();
+    .select('id, settings').eq('slug', slug).maybeSingle();
   if (!tournament) redirect('/');
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+slug);
 
   await supabase
     .from('tournaments')
@@ -125,7 +128,8 @@ export async function submitScore(formData: FormData) {
   const { data: match } = await supabase
     .from('matches')
     .select(`
-      id, tournament_id, home_participant_id, away_participant_id, status,
+      id, tournament_id, home_participant_id, away_participant_id, status, matchday,
+      tournament:tournaments(settings, status, slug),
       home:tournament_participants!matches_home_participant_id_fkey(player_id),
       away:tournament_participants!matches_away_participant_id_fkey(player_id)
     `)
@@ -133,6 +137,14 @@ export async function submitScore(formData: FormData) {
     .maybeSingle();
 
   if (!match) redirect(`/play/${slug}?error=${encodeURIComponent('Match not found')}`);
+
+  const event = match.tournament as unknown as {settings: unknown; status: string; slug: string};
+  if (!event || event.slug !== slug) redirect('/play');
+  const isConference = !!conferenceOf(event.settings);
+  if (isConference && (event.status !== 'in_progress' || !match.matchday ||
+    !['awaiting_result', 'awaiting_confirmation', 'disputed'].includes(match.status))) {
+    redirect('/tournaments/'+slug);
+  }
 
   const homePlayerId = (match.home as any)?.player_id;
   const awayPlayerId = (match.away as any)?.player_id;
@@ -176,19 +188,22 @@ export async function submitScore(formData: FormData) {
       metadata: { home_score: homeScore, away_score: awayScore, fast_path: true },
     });
 
-    await tryAutoGenerateBracket(match.tournament_id);
+    if (!isConference) await tryAutoGenerateBracket(match.tournament_id);
+    else revalidatePath('/tournaments/'+slug,'layout');
 
     revalidatePath(`/play/${slug}`);
     redirect(`/play/${slug}?completed=${matchId}`);
   }
 
-  await supabase.from('score_submissions').upsert({
+  const { error: reportError } = await supabase.from('score_submissions').upsert({
     match_id: matchId,
     submitted_by: user.id,
     home_score: homeScore,
     away_score: awayScore,
     notes,
   }, { onConflict: 'match_id,submitted_by' });
+
+  if (reportError) redirect(`/play/${slug}?error=Score+could+not+be+saved`);
 
   const { data: subs } = await supabase
     .from('score_submissions')
@@ -221,7 +236,7 @@ export async function submitScore(formData: FormData) {
           })
           .eq('id', matchId);
 
-        await tryAutoGenerateBracket(match.tournament_id);
+        if (!isConference) await tryAutoGenerateBracket(match.tournament_id);
       } else {
         await supabase
           .from('matches')
@@ -240,6 +255,7 @@ export async function submitScore(formData: FormData) {
       .eq('id', matchId);
   }
 
+  if (isConference) revalidatePath('/tournaments/'+slug,'layout');
   revalidatePath(`/play/${slug}`);
   redirect(`/play/${slug}?submitted=${matchId}`);
 }
@@ -264,11 +280,12 @@ export async function overrideMatchScore(formData: FormData) {
 
   const { data: match } = await supabase
     .from('matches')
-    .select('tournament_id, home_participant_id, away_participant_id')
+    .select('tournament:tournaments(settings), tournament_id, home_participant_id, away_participant_id')
     .eq('id', matchId)
     .maybeSingle();
   if (!match) redirect(`/admin/tournaments/${slug}/queue`);
 
+  if (conferenceOf((match.tournament as any)?.settings)) redirect('/tournaments/'+slug);
   const winnerId = homeScore > awayScore
     ? match.home_participant_id
     : homeScore < awayScore
@@ -319,11 +336,12 @@ export async function recordWalkover(formData: FormData) {
 
   const { data: match } = await supabase
     .from('matches')
-    .select('tournament_id, home_participant_id, away_participant_id, round')
+    .select('tournament:tournaments(settings), tournament_id, home_participant_id, away_participant_id, round')
     .eq('id', matchId)
     .maybeSingle();
   if (!match) redirect(`/tournaments/${slug}?error=${encodeURIComponent('Match not found')}`);
 
+  if (conferenceOf((match.tournament as any)?.settings)) redirect('/tournaments/'+slug);
   const winnerId = winnerSide === 'home'
     ? match.home_participant_id
     : match.away_participant_id;

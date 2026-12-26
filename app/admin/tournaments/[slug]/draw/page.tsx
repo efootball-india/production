@@ -1,3 +1,6 @@
+import { conferenceOf,plan } from '@/lib/conference';
+import { seedPlayers } from '@/lib/conference-data';
+import ConferenceDraw from '../../../../../components/ConferenceDraw';
 // PASS-5-PAGE-DRAW (position-input reorder + quiz-winner candidate-pick mode)
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -93,7 +96,7 @@ export default async function DrawPage({
   searchParams,
 }: {
   params: { slug: string };
-  searchParams: { revealed?: string; for?: string; error?: string; candidates?: string };
+  searchParams: { saved?: string; revealed?: string; for?: string; error?: string; candidates?: string };
 }) {
   const player = await getCurrentPlayer();
   if (!player) redirect('/signin');
@@ -107,6 +110,19 @@ export default async function DrawPage({
     .maybeSingle();
   if (!tournament) notFound();
 
+  const format = conferenceOf(tournament.settings);
+  if (format) {
+    if (format.published || tournament.status !== 'registration_open') redirect('/tournaments/'+params.slug+'/standings');
+    const players = await seedPlayers(tournament.id);
+    return <main className="max-w-6xl mx-auto px-5 py-12">
+      <Link href={'/tournaments/'+params.slug}>← {tournament.name}</Link>
+      <h1 className="display-h1 my-6">Seeds &amp; draw.</h1>
+      {searchParams.error && <p role="alert">{searchParams.error}</p>}
+      <b>{players.length} / {plan(format).capacity} registered</b> · <Link className="text-accent underline" href={`/admin/tournaments/${params.slug}/manage?tab=players`}>Manage players</Link>
+       {searchParams.saved && <p role="status" className="text-accent font-bold mt-3">Pot settings saved.</p>}
+      <ConferenceDraw key={tournament.updated_at} players={players} options={format} slug={params.slug} draft={tournament.settings.manualPots}/>
+    </main>
+  }
   const drawState = await getDrawState(tournament.id);
   const participants = await listParticipantsForDraw(tournament.id);
   const groups = await buildGroupView(tournament.id);

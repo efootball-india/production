@@ -75,7 +75,7 @@ export default async function StatsTab({ params }: { params: { slug: string } })
       const existing = goalsByParticipant.get(home.id);
       goalsByParticipant.set(home.id, {
         goals: (existing?.goals ?? 0) + (m.home_score ?? 0),
-        name: home.country?.name ?? '—',
+        name: home.country?.name ?? home.player?.display_name ?? '—',
         player: home.player?.username ?? home.player?.display_name ?? '—',
       });
     }
@@ -83,7 +83,7 @@ export default async function StatsTab({ params }: { params: { slug: string } })
       const existing = goalsByParticipant.get(away.id);
       goalsByParticipant.set(away.id, {
         goals: (existing?.goals ?? 0) + (m.away_score ?? 0),
-        name: away.country?.name ?? '—',
+        name: away.country?.name ?? away.player?.display_name ?? '—',
         player: away.player?.username ?? away.player?.display_name ?? '—',
       });
     }
@@ -97,7 +97,7 @@ export default async function StatsTab({ params }: { params: { slug: string } })
         const existing = winsByParticipant.get(key);
         winsByParticipant.set(key, {
           count: (existing?.count ?? 0) + 1,
-          name: w.country?.name ?? '—',
+          name: w.country?.name ?? w.player?.display_name ?? '—',
           player: w.player?.username ?? w.player?.display_name ?? '—',
         });
       }
@@ -298,8 +298,8 @@ function RecordCard({
 }) {
   const home = match.home as any;
   const away = match.away as any;
-  const homeName = home?.country?.name ?? 'TBD';
-  const awayName = away?.country?.name ?? 'TBD';
+  const homeName = home?.country?.name ?? home?.player?.display_name ?? 'TBD';
+  const awayName = away?.country?.name ?? away?.player?.display_name ?? 'TBD';
   const homeHandle =
     home?.player?.username ?? home?.player?.display_name ?? '';
   const awayHandle =

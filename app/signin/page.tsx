@@ -1,19 +1,23 @@
+import { registrationPath, registrationSlug, withRegistration } from '@/lib/registration';
 import Link from 'next/link';
 import { signInWithGoogle, signInWithUsername } from '../actions/auth';
 
 export default function SignInPage({
   searchParams,
 }: {
-  searchParams: { error?: string };
+  searchParams: { error?: string; join?:string };
 }) {
+  const join=registrationSlug(searchParams.join);
   return (
     <main className="auth-shell">
       <div className="auth-card">
-        <Link href="/" className="auth-back">← Back</Link>
+        <Link href={registrationPath(join)} className="auth-back">← {join ? "Back to registration" : "Back"}</Link>
         <div className="auth-eyebrow">eFTBaller · Sign In</div>
         <h1 className="auth-h1">Welcome Back</h1>
         <p className="auth-sub">
+          {join ? "You’ll return to the tournament to confirm your place." : <>
           Sign in to register for tournaments, report scores, and check your standings.
+          </>}
         </p>
 
         {searchParams.error && (
@@ -21,6 +25,7 @@ export default function SignInPage({
         )}
 
         <form action={signInWithGoogle}>
+          <input type="hidden" name="join" value={join}/>
           <button type="submit" className="auth-oauth-btn">
             <span className="auth-oauth-icon">G</span>
             <span>Continue with Google</span>
@@ -30,6 +35,7 @@ export default function SignInPage({
         <div className="auth-divider"><span>OR USE USERNAME</span></div>
 
         <form action={signInWithUsername} className="auth-form">
+          <input type="hidden" name="join" value={join}/>
           <div className="auth-field">
             <label htmlFor="username" className="auth-label">Username</label>
             <input
@@ -65,7 +71,7 @@ export default function SignInPage({
         </form>
 
         <p className="auth-foot">
-          New to eFTBL? <Link href="/signup">Create account →</Link>
+          New to eFTBL? <Link href={withRegistration("/signup",join)}>Create account →</Link>
         </p>
       </div>
     </main>

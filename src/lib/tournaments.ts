@@ -1,3 +1,4 @@
+import { conferenceOf } from './conference';
 import { createClient } from '@/lib/supabase/server';
 
 export type TournamentStatus =
@@ -41,7 +42,8 @@ export async function listTournaments(): Promise<TournamentWithCount[]> {
 
   const { data: counts } = await supabase
     .from('tournament_participants')
-    .select('tournament_id');
+    .select('tournament_id')
+    .eq('status','registered');
 
   const countMap = new Map<string, number>();
   for (const row of counts ?? []) {
@@ -70,6 +72,7 @@ export async function getTournamentBySlug(slug: string) {
       id,
       status,
       registered_at,
+      player_id,
       seed,
       player:players (
         id,
@@ -98,6 +101,7 @@ export async function isCurrentUserRegistered(tournamentId: string): Promise<boo
     .select('id')
     .eq('tournament_id', tournamentId)
     .eq('player_id', user.id)
+    .eq('status', 'registered')
     .maybeSingle();
 
   return Boolean(data);
@@ -120,6 +124,10 @@ export const FORMAT_LABELS: Record<TournamentFormat, string> = {
   swiss:               'Swiss',
   free_for_all:        'Free for all',
 };
+
+export function tournamentFormat(t:{format:TournamentFormat;settings?:unknown}) {
+  return conferenceOf(t.settings) ? 'Conferences' : FORMAT_LABELS[t.format] ?? t.format;
+}
 
 export const STATUS_LABELS: Record<TournamentStatus, string> = {
   draft:                'Draft',

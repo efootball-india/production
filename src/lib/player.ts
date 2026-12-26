@@ -64,7 +64,7 @@ export async function requireCompleteProfile(): Promise<Player> {
   return player;
 }
 
-export function isProfileComplete(player: Player): boolean {
+export function isProfileComplete(player: Pick<Player, 'username' | 'display_name' | 'platform' | 'whatsapp_contact'>): boolean {
   return Boolean(
     player.username &&
     player.display_name &&

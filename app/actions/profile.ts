@@ -1,5 +1,6 @@
 'use server';
 
+import { registrationPath, registrationSlug, withRegistration } from '@/lib/registration';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -66,15 +67,17 @@ if (!username) return { ok: false, error: 'Username is required' };
 }
 
 export async function completeOnboarding(formData: FormData) {
+  const join=registrationSlug(formData.get('join'));
   const result = await saveProfile(formData, true);
-  if (!result.ok) redirect(`/onboarding?error=${encodeURIComponent(result.error ?? 'Error')}`);
+  if (!result.ok) redirect(withRegistration(`/onboarding?error=${encodeURIComponent(result.error ?? 'Error')}`,join));
   revalidatePath('/', 'layout');
-  redirect('/profile?welcome=1');
+  redirect(registrationPath(join,'/profile?welcome=1'));
 }
 
 export async function updateProfile(formData: FormData) {
+  const join=registrationSlug(formData.get('join'));
   const result = await saveProfile(formData, false);
-  if (!result.ok) redirect(`/profile/edit?error=${encodeURIComponent(result.error ?? 'Error')}`);
+  if (!result.ok) redirect(withRegistration(`/profile/edit?error=${encodeURIComponent(result.error ?? 'Error')}`,join));
   revalidatePath('/', 'layout');
-  redirect('/profile?saved=1');
+  redirect(registrationPath(join,'/profile?saved=1'));
 }

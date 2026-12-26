@@ -1,3 +1,4 @@
+import { conferenceOf } from '@/lib/conference';
 // PASS-2-PAGE-ADMIN-MATCHES
 import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
@@ -19,10 +20,11 @@ export default async function AdminMatchesPage({
   const supabase = createClient();
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug')
+    .select('settings, id, name, slug')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+params.slug);
 
   const filterMd = searchParams.md ? parseInt(searchParams.md, 10) : null;
 

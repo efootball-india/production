@@ -159,8 +159,8 @@ function ActionCard({ match }: { match: PlayerMatch }) {
   const m = match;
   const bucket = bucketFor(m);
   const href = `/play/${m.tournamentSlug}`;
-  const oppCountry = m.oppCountry ?? 'TBD';
-  const oppHandle = m.oppUsername ?? '';
+  const oppCountry = m.oppCountry ?? m.oppUsername ?? 'TBD';
+  const oppHandle = m.oppCountry ? m.oppUsername ?? '' : '';
 
   let eyebrow = '';
   let cardClass = 'efp-action-card';
@@ -215,8 +215,8 @@ function ActionCard({ match }: { match: PlayerMatch }) {
 function WaitingCard({ match }: { match: PlayerMatch }) {
   const m = match;
   const href = `/play/${m.tournamentSlug}`;
-  const oppCountry = m.oppCountry ?? 'TBD';
-  const oppHandle = m.oppUsername ?? '';
+  const oppCountry = m.oppCountry ?? m.oppUsername ?? 'TBD';
+  const oppHandle = m.oppCountry ? m.oppUsername ?? '' : '';
   const pillText = waitingPill(m);
 
   return (
@@ -251,8 +251,8 @@ function waitingPill(m: PlayerMatch): string {
 function PlayedCard({ match }: { match: PlayerMatch }) {
   const m = match;
   const href = `/play/${m.tournamentSlug}`;
-  const oppCountry = m.oppCountry ?? 'TBD';
-  const oppHandle = m.oppUsername ?? '';
+  const oppCountry = m.oppCountry ?? m.oppUsername ?? 'TBD';
+  const oppHandle = m.oppCountry ? m.oppUsername ?? '' : '';
 
   const result: 'won' | 'lost' | 'drew' =
     m.winnerIsMe === true ? 'won' : m.winnerIsMe === false ? 'lost' : 'drew';

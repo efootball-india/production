@@ -1,6 +1,6 @@
 // PASS-37-PAGE-TOURNAMENTS (with banner images)
 import Link from 'next/link';
-import { listTournaments, FORMAT_LABELS, STATUS_LABELS, type TournamentStatus } from '@/lib/tournaments';
+import { listTournaments, tournamentFormat, STATUS_LABELS, type TournamentStatus } from '@/lib/tournaments';
 import { getCurrentPlayer } from '@/lib/player';
 import { createClient } from '@/lib/supabase/server';
 
@@ -163,7 +163,7 @@ function TournamentRow({
   variant: 'active' | 'past';
 }) {
   const status = t.status as TournamentStatus;
-  const formatLabel = FORMAT_LABELS[t.format as keyof typeof FORMAT_LABELS] ?? t.format;
+  const formatLabel = tournamentFormat(t);
   const statusLabel = STATUS_LABELS[status] ?? status;
 
   // Status pill — only on active rows

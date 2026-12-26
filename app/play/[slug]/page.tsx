@@ -1,3 +1,4 @@
+import { conferenceOf } from '@/lib/conference';
 // PASS-22-PAGE-PLAY
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -20,10 +21,14 @@ export default async function PlayPage({
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug, status')
+    .select('id, name, slug, status, settings')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) {
+    const message=searchParams.error?'&error='+encodeURIComponent(searchParams.error):'';
+    redirect('/tournaments/'+params.slug+'?mine=1'+message);
+  }
 
   const { data: participant } = await supabase
     .from('tournament_participants')

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { listTournaments, FORMAT_LABELS, STATUS_LABELS } from '@/lib/tournaments';
+import { listTournaments, tournamentFormat, STATUS_LABELS } from '@/lib/tournaments';
 import { getCurrentPlayer } from '@/lib/player';
 
 export default async function TournamentsPage() {
@@ -48,7 +48,7 @@ export default async function TournamentsPage() {
                 <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{STATUS_LABELS[t.status]}</span>
               </div>
               <div style={{ fontSize: 13, color: 'var(--text-2)', display: 'flex', gap: 16 }}>
-                <span>{FORMAT_LABELS[t.format]}</span>
+                <span>{tournamentFormat(t)}</span>
                 <span>{t.participant_count}{t.max_participants ? ` / ${t.max_participants}` : ''} players</span>
                 {t.starts_at && (
                   <span>Starts {new Date(t.starts_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>

@@ -1,5 +1,8 @@
 'use server';
 
+import { conferenceDate, registrationPath, registrationSlug, registrationStatus, withRegistration } from '@/lib/registration';
+import { isProfileComplete } from '@/lib/player';
+import { readOptions, conferenceOf, plan } from '@/lib/conference';
 import { logAdminAction } from '@/lib/admin-log';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
@@ -11,14 +14,23 @@ const VALID_FORMATS: TournamentFormat[] = [
   'round_robin', 'swiss', 'free_for_all',
 ];
 
+function optionsFrom(form: FormData) {
+  try {
+    return readOptions(JSON.parse(String(form.get('conference'))));
+  } catch {
+    return null;
+  }
+}
+
 export async function createTournament(formData: FormData) {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/signin');
+  const { supabase, user } = await requireAdmin();
 
   const name = (formData.get('name') as string ?? '').trim();
   const description = (formData.get('description') as string ?? '').trim() || null;
-  const format = (formData.get('format') as string ?? 'groups_knockout').trim();
+  const selected = (formData.get('format') as string ?? 'groups_knockout').trim();
+  const format = selected === 'conference' ? 'groups_knockout' : selected;
+  const options = selected === 'conference' ? optionsFrom(formData) : null;
+  if (selected === 'conference' && !options) redirect('/admin/tournaments/new?error=Invalid+conference+settings');
   const max_raw = (formData.get('max_participants') as string ?? '').trim();
   const slug_raw = (formData.get('slug') as string ?? '').trim();
   const reg_close = (formData.get('registration_closes_at') as string ?? '').trim();
@@ -32,8 +44,8 @@ export async function createTournament(formData: FormData) {
     redirect('/admin/tournaments/new?error=' + encodeURIComponent('Invalid format'));
   }
 
-  const max_participants = max_raw ? parseInt(max_raw, 10) : null;
-  if (max_participants !== null && (isNaN(max_participants) || max_participants < 2 || max_participants > 256)) {
+  const max_participants = options ? plan(options).capacity : max_raw ? Number(max_raw) : null;
+  if (max_participants !== null && (!Number.isInteger(max_participants) || max_participants < 2 || max_participants > 256)) {
     redirect('/admin/tournaments/new?error=' + encodeURIComponent('Capacity must be 2-256'));
   }
 
@@ -42,12 +54,17 @@ export async function createTournament(formData: FormData) {
     redirect('/admin/tournaments/new?error=' + encodeURIComponent('Slug too short'));
   }
 
-  const regCloseIso = reg_close ? new Date(reg_close).toISOString() : null;
-  const startsAtIso = starts_at ? new Date(starts_at).toISOString() : null;
+  const regCloseIso = reg_close ? (options ? conferenceDate(reg_close) : new Date(reg_close).toISOString()) : null;
+  const startsAtIso = starts_at ? (options ? conferenceDate(starts_at) : new Date(starts_at).toISOString()) : null;
+
+  if (regCloseIso === '' || startsAtIso === '') {
+    redirect('/admin/tournaments/new?error=Check+the+registration+and+start+dates');
+  }
 
   const { data, error } = await supabase
     .from('tournaments')
- .insert({
+    .insert({
+      ...(options && {settings: {conference: options}}),
       slug,
       name,
       description,
@@ -74,88 +91,79 @@ export async function createTournament(formData: FormData) {
   redirect(`/tournaments/${data.slug}`);
 }
 
+function registrationChanged(slug: string) {
+  revalidatePath(registrationPath(slug));
+  revalidatePath(`/tournaments/${slug}`, 'layout');
+  revalidatePath(`/admin/tournaments/${slug}/draw`);
+  revalidatePath(`/admin/tournaments/${slug}/manage`);
+  revalidatePath('/tournaments');
+  revalidatePath('/');
+}
+
 export async function registerForTournament(formData: FormData) {
+  const slug = registrationSlug(formData.get('slug'));
+  if (!slug) redirect('/tournaments');
+  const path = registrationPath(slug);
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/signin');
-
-  const slug = formData.get('slug') as string;
-  if (!slug) redirect('/home');
+  if (!user) redirect(withRegistration('/signin', slug));
 
   const { data: player } = await supabase
-    .from('players')
-    .select('username, display_name, platform')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (!player) redirect('/onboarding');
-  if (!player.platform) {
-    redirect(`/profile/edit?error=${encodeURIComponent('Set your platform before registering')}`);
-  }
+    .from('players').select('username, display_name, platform, whatsapp_contact')
+    .eq('id', user.id).maybeSingle();
+  if (!player) redirect(withRegistration('/onboarding', slug));
+  if (!isProfileComplete(player)) redirect(withRegistration('/profile/edit', slug));
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, status, max_participants, registration_closes_at')
-    .eq('slug', slug)
-    .maybeSingle();
-
+    .select('id, slug, status, max_participants, registration_closes_at')
+    .eq('slug', slug).maybeSingle();
   if (!tournament) redirect('/tournaments');
-  if (tournament.status !== 'registration_open') {
-    redirect(`/tournaments/${slug}?error=${encodeURIComponent('Registration is closed')}`);
-  }
-  if (tournament.registration_closes_at && new Date(tournament.registration_closes_at) < new Date()) {
-    redirect(`/tournaments/${slug}?error=${encodeURIComponent('Registration deadline has passed')}`);
-  }
+  const { data: roster, error: rosterError } = await supabase.from('tournament_participants')
+    .select('id, player_id, status').eq('tournament_id', tournament.id);
+  if (rosterError) redirect(path + '?error=Cannot+check+the+roster.+Try+again.');
+  const previous = roster.find(p => p.player_id === user.id);
+  if (previous?.status === 'registered') redirect(path);
+  const status = registrationStatus(tournament, roster.filter(p => p.status === 'registered').length);
+  if (status !== 'Registration open') redirect(path + '?error=' + encodeURIComponent(status));
 
-  if (tournament.max_participants) {
-    const { count } = await supabase
-      .from('tournament_participants')
-      .select('*', { count: 'exact', head: true })
-      .eq('tournament_id', tournament.id);
-    if ((count ?? 0) >= tournament.max_participants) {
-      redirect(`/tournaments/${slug}?error=${encodeURIComponent('Tournament is full')}`);
-    }
+  const participants = supabase.from('tournament_participants');
+  const {error} = previous
+    ? await participants.update({status:'registered', registered_at:new Date().toISOString()})
+        .eq('id', previous.id).eq('player_id',user.id).eq('status','withdrawn').select('id').single()
+    : await participants.insert({ tournament_id: tournament.id, player_id: user.id, status:'registered' });
+  if (error && error.code !== '23505') {
+    redirect(path + '?error=Could+not+reserve+your+spot.+Please+check+availability+and+try+again.');
   }
+  registrationChanged(slug);
+  redirect(path);
+}
 
-  const { error } = await supabase.from('tournament_participants').insert({
-    tournament_id: tournament.id,
-    player_id: user.id,
-    status: 'registered',
-  });
-
-  if (error) {
-    if (error.code === '23505') {
-      redirect(`/tournaments/${slug}?error=${encodeURIComponent('You are already registered')}`);
-    }
-    redirect(`/tournaments/${slug}?error=${encodeURIComponent(error.message)}`);
-  }
-
-  revalidatePath(`/tournaments/${slug}`);
-  redirect(`/tournaments/${slug}?registered=1`);
+async function checkRoster(supabase: ReturnType<typeof createClient>, id:string, slug:string) {
+  const { data } = await supabase.from('tournaments').select('settings, status').eq('id', id).single();
+  if (!data || (conferenceOf(data.settings) && data.status !== 'registration_open'))
+    redirect(`/tournaments/${slug}?error=Roster+locked`);
 }
 
 export async function withdrawFromTournament(formData: FormData) {
+  const slug = registrationSlug(formData.get('slug'));
+  if (!slug) redirect('/tournaments');
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/signin');
-
-  const slug = formData.get('slug') as string;
-  const tournamentId = formData.get('tournament_id') as string;
-  if (!slug || !tournamentId) redirect('/home');
-
+  if (!user) redirect(withRegistration('/signin',slug));
+  const {data: tournament} = await supabase.from('tournaments')
+    .select('id, status').eq('slug',slug).single();
+  if (!tournament || tournament.status !== 'registration_open' || slug === 'eftbl-world-cup')
+    redirect(registrationPath(slug)+'?error=Roster+locked');
   const { error } = await supabase
     .from('tournament_participants')
     .update({ status: 'withdrawn' })
-    .eq('tournament_id', tournamentId)
+    .eq('tournament_id', tournament.id)
     .eq('player_id', user.id)
-    .eq('status', 'registered');
-
-  if (error) {
-    redirect(`/tournaments/${slug}?error=${encodeURIComponent(error.message)}`);
-  }
-
-  revalidatePath(`/tournaments/${slug}`);
-  redirect(`/tournaments/${slug}?withdrawn=1`);
+    .eq('status', 'registered').select('id').single();
+  if (error) redirect(registrationPath(slug)+'?error=Unable+to+withdraw');
+  registrationChanged(slug);
+  redirect(registrationPath(slug)+'?withdrawn=1');
 }
 
 async function requireAdmin() {
@@ -175,12 +183,12 @@ export async function updateTournament(formData: FormData) {
 
   const { data: existing } = await supabase
     .from('tournaments')
-    .select('id, name, max_participants')
+    .select('id, name, max_participants, settings, status')
     .eq('slug', slug)
     .maybeSingle();
   if (!existing) redirect('/admin/tournaments');
 
-const name = (formData.get('name') as string ?? '').trim();
+  const name = (formData.get('name') as string ?? '').trim();
   const description = (formData.get('description') as string ?? '').trim() || null;
   const banner_image_url = (formData.get('banner_image_url') as string ?? '').trim() || null;
   const prize_pool = (formData.get('prize_pool') as string ?? '').trim() || null;
@@ -193,8 +201,12 @@ const name = (formData.get('name') as string ?? '').trim();
     redirect(`/admin/tournaments/${slug}/manage?error=${encodeURIComponent('Name must be 3-80 characters')}`);
   }
 
-  const max_participants = max_raw ? parseInt(max_raw, 10) : null;
-  if (max_participants !== null && (isNaN(max_participants) || max_participants < 2 || max_participants > 256)) {
+  const current = conferenceOf(existing.settings);
+  const editable = current && !current.published && existing.status === 'registration_open';
+  const options = editable ? optionsFrom(formData) : current;
+  if (current && !options) redirect(`/admin/tournaments/${slug}/manage?error=Invalid+conference+settings`);
+  const max_participants = options ? plan(options).capacity : max_raw ? Number(max_raw) : null;
+  if (max_participants !== null && (!Number.isInteger(max_participants) || max_participants < 2 || max_participants > 256)) {
     redirect(`/admin/tournaments/${slug}/manage?error=${encodeURIComponent('Capacity must be 2-256')}`);
   }
 
@@ -210,12 +222,17 @@ const name = (formData.get('name') as string ?? '').trim();
     }
   }
 
-  const regCloseIso = reg_close ? new Date(reg_close).toISOString() : null;
-  const startsAtIso = starts_at ? new Date(starts_at).toISOString() : null;
+  const regCloseIso = reg_close ? (options ? conferenceDate(reg_close) : new Date(reg_close).toISOString()) : null;
+  const startsAtIso = starts_at ? (options ? conferenceDate(starts_at) : new Date(starts_at).toISOString()) : null;
 
-const { error } = await supabase
+  if (regCloseIso === '' || startsAtIso === '') {
+    redirect(`/admin/tournaments/${slug}/manage?error=Check+the+registration+and+start+dates`);
+  }
+
+  let query = supabase
     .from('tournaments')
     .update({
+      ...(editable && {settings: {...existing.settings, conference: options}}),
       name,
       description,
       banner_image_url,
@@ -226,6 +243,8 @@ const { error } = await supabase
       rules,
     })
     .eq('id', existing.id);
+  if (editable) query = query.eq('status','registration_open');
+  const { error } = await query.select('id').single();
 
   if (error) {
     redirect(`/admin/tournaments/${slug}/manage?error=${encodeURIComponent(error.message)}`);
@@ -240,8 +259,7 @@ const { error } = await supabase
     metadata: { name, max_participants, has_rules: !!rules },
   });
 
-  revalidatePath(`/tournaments/${slug}`);
-  revalidatePath(`/admin/tournaments/${slug}/manage`);
+  registrationChanged(slug);
   redirect(`/admin/tournaments/${slug}/manage?saved=1`);
 }
 
@@ -268,8 +286,7 @@ export async function cancelTournament(formData: FormData) {
     metadata: { name: tournament.name },
   });
 
-  revalidatePath(`/tournaments/${slug}`);
-  revalidatePath(`/admin/tournaments/${slug}/manage`);
+  registrationChanged(slug);
   redirect(`/admin/tournaments/${slug}/manage?cancelled=1`);
 }
 
@@ -285,11 +302,14 @@ export async function addPlayersToTournament(formData: FormData) {
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, max_participants, status')
+    .select('id, max_participants, status, settings')
     .eq('slug', slug)
     .maybeSingle();
   if (!tournament) redirect('/admin/tournaments');
 
+  if (tournament.status !== 'registration_open' && conferenceOf(tournament.settings)) {
+    redirect(`/admin/tournaments/${slug}/manage?tab=players&error=Roster+locked`);
+  }
   // Capacity check
   if (tournament.max_participants) {
     const { count } = await supabase
@@ -335,8 +355,7 @@ export async function addPlayersToTournament(formData: FormData) {
     metadata: { count: newIds.length, player_ids: newIds },
   });
 
-  revalidatePath(`/tournaments/${slug}`);
-  revalidatePath(`/admin/tournaments/${slug}/manage`);
+  registrationChanged(slug);
   redirect(`/admin/tournaments/${slug}/manage?tab=players&added=${newIds.length}`);
 }
 
@@ -350,6 +369,7 @@ export async function removePlayerFromTournament(formData: FormData) {
     .from('tournaments').select('id').eq('slug', slug).maybeSingle();
   if (!tournament) redirect('/admin/tournaments');
 
+  await checkRoster(supabase, tournament.id, slug);
   // Auto-walkover all pending matches
   await cascadeWalkoverForParticipant(supabase, tournament.id, participantId);
 
@@ -357,6 +377,7 @@ export async function removePlayerFromTournament(formData: FormData) {
   await supabase
     .from('tournament_participants')
     .delete()
+    .eq('tournament_id', tournament.id)
     .eq('id', participantId);
 
   await logAdminAction({
@@ -367,8 +388,7 @@ export async function removePlayerFromTournament(formData: FormData) {
     targetId: participantId,
   });
 
-  revalidatePath(`/tournaments/${slug}`);
-  revalidatePath(`/admin/tournaments/${slug}/manage`);
+  registrationChanged(slug);
   redirect(`/admin/tournaments/${slug}/manage?tab=players&removed=1`);
 }
 
@@ -382,6 +402,7 @@ export async function withdrawPlayer(formData: FormData) {
     .from('tournaments').select('id').eq('slug', slug).maybeSingle();
   if (!tournament) redirect('/admin/tournaments');
 
+  await checkRoster(supabase, tournament.id, slug);
   // Auto-walkover pending matches
   await cascadeWalkoverForParticipant(supabase, tournament.id, participantId);
 
@@ -389,6 +410,7 @@ export async function withdrawPlayer(formData: FormData) {
   await supabase
     .from('tournament_participants')
     .update({ status: 'withdrawn' })
+    .eq('tournament_id', tournament.id)
     .eq('id', participantId);
 
   await logAdminAction({
@@ -399,8 +421,7 @@ export async function withdrawPlayer(formData: FormData) {
     targetId: participantId,
   });
 
-  revalidatePath(`/tournaments/${slug}`);
-  revalidatePath(`/admin/tournaments/${slug}/manage`);
+  registrationChanged(slug);
   redirect(`/admin/tournaments/${slug}/manage?tab=players&withdrew=1`);
 }
 
@@ -442,8 +463,7 @@ export async function editParticipantCountry(formData: FormData) {
     metadata: { country_id: countryId },
   });
 
-  revalidatePath(`/tournaments/${slug}`);
-  revalidatePath(`/admin/tournaments/${slug}/manage`);
+  registrationChanged(slug);
   redirect(`/admin/tournaments/${slug}/manage?tab=players&country_changed=1`);
 }
 

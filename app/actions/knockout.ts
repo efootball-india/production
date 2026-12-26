@@ -2,6 +2,7 @@
 'use server';
 
 import { logAdminAction } from '@/lib/admin-log';
+import { conferenceOf } from '@/lib/conference';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -94,11 +95,12 @@ export async function submitKnockoutScore(formData: FormData) {
 
   const { data: match } = await supabase
     .from('matches')
-    .select('home_participant_id, away_participant_id, round, match_number_in_round, stage_id, tournament_id')
+    .select('home_participant_id, away_participant_id, round, match_number_in_round, stage_id, tournament_id, tournament:tournaments(settings)')
     .eq('id', matchId)
     .maybeSingle();
   if (!match) redirect(`${target}?error=match_not_found`);
 
+  if (conferenceOf((match.tournament as any)?.settings)) redirect('/tournaments/'+slug);
   if (homeScore !== awayScore) {
     winnerParticipantId = homeScore > awayScore ? match.home_participant_id : match.away_participant_id;
     decidedBy = wentToET ? 'extra_time' : 'regulation';

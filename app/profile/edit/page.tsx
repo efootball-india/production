@@ -1,3 +1,4 @@
+import { registrationPath, registrationSlug, withRegistration } from '@/lib/registration';
 // PASS-39-PROFILE-EDIT (editorial)
 import SaveButton from '../../../components/SaveButton';
 import Link from 'next/link';
@@ -13,10 +14,11 @@ import AvatarUpload from '../../../components/AvatarUpload';
 export default async function EditProfilePage({
   searchParams,
 }: {
-  searchParams: { error?: string; saved?: string };
+  searchParams: { error?: string; saved?: string; join?:string };
 }) {
+  const join=registrationSlug(searchParams.join);
   const player = await getCurrentPlayer();
-  if (!player) redirect('/onboarding');
+  if (!player) redirect(withRegistration('/onboarding',join));
 
   const initial = (player.display_name ?? player.username ?? '?')
     .charAt(0)
@@ -26,8 +28,8 @@ export default async function EditProfilePage({
     <>
       <Styles />
       <main className="pe-page">
-        <Link href="/profile" className="pe-back">
-          ← Back to profile
+        <Link href={registrationPath(join,"/profile")} className="pe-back">
+          ← {join ? "Back to registration" : "Back to profile"}
         </Link>
 
         <header className="pe-head">
@@ -56,6 +58,7 @@ export default async function EditProfilePage({
         </section>
 
         <form action={updateProfile} className="pe-form">
+          <input type="hidden" name="join" value={join}/>
           <section className="pe-section">
             <div className="pe-section-head">IDENTITY</div>
 
@@ -214,7 +217,7 @@ export default async function EditProfilePage({
           </section>
 
           <div className="pe-actions">
-            <Link href="/profile" className="pe-cancel">
+            <Link href={registrationPath(join,"/profile")} className="pe-cancel">
               Cancel
             </Link>
             <SaveButton />

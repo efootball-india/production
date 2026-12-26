@@ -74,7 +74,7 @@ export default function TournamentTabs({ slug, hasRules = false }: Props) {
           transition: color 0.15s ease;
         }
         .tt-tab:hover { color: hsl(var(--ink)); }
-        .tt-tab[data-active="true"] {
+        .tt-tab[data-active=true] {
           color: hsl(var(--ink));
           border-bottom-color: hsl(var(--ink));
         }

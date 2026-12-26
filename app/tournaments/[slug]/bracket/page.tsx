@@ -1,3 +1,5 @@
+import { conferenceOf } from '@/lib/conference';
+import ConferenceBoard from '../../../../components/ConferenceBoard';
 // PASS-48-BRACKET-TAB (editorial · admin inline edit)
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -35,10 +37,11 @@ export default async function BracketTab({
   const supabase = createClient();
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug, champion_participant_id, status')
+    .select('settings, status, slug, id, name, champion_participant_id')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) return <ConferenceBoard tournament={tournament} view="bracket"/>;
 
   const player = await getCurrentPlayer();
   const isMod =

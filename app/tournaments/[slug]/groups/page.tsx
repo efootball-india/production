@@ -1,3 +1,5 @@
+import { conferenceOf } from '@/lib/conference';
+import ConferenceBoard from '../../../../components/ConferenceBoard';
 // PASS-2-PAGE-GROUPS
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -9,10 +11,11 @@ export default async function GroupsPage({ params }: { params: { slug: string } 
 
   const { data: tournament } = await supabase
     .from('tournaments')
-    .select('id, name, slug')
+    .select('settings, status, slug, id, name')
     .eq('slug', params.slug)
     .maybeSingle();
   if (!tournament) notFound();
+  if (conferenceOf(tournament.settings)) return <ConferenceBoard tournament={tournament} view="standings"/>;
 
   const { data: stage } = await supabase
     .from('stages')

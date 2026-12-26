@@ -1,6 +1,7 @@
 // PASS-3-ACTIONS-DRAW (draw order via position input + quiz-winner pick-1-of-3)
 'use server';
 
+import { conferenceOf } from '@/lib/conference';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -128,8 +129,9 @@ export async function resetDrawOrder(formData: FormData) {
   if (!slug) redirect('/');
 
   const { data: tournament } = await supabase
-    .from('tournaments').select('id').eq('slug', slug).maybeSingle();
+    .from('tournaments').select('id, settings').eq('slug', slug).maybeSingle();
   if (!tournament) redirect('/');
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+slug);
 
   await supabase
     .from('tournament_participants')
@@ -146,8 +148,9 @@ export async function startDraw(formData: FormData) {
   if (!slug) redirect('/');
 
   const { data: tournament } = await supabase
-    .from('tournaments').select('id, status').eq('slug', slug).maybeSingle();
+    .from('tournaments').select('id, status, settings').eq('slug', slug).maybeSingle();
   if (!tournament) redirect('/');
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+slug);
 
   if (tournament.status === 'registration_open') {
     await supabase
@@ -306,8 +309,9 @@ export async function completeDraw(formData: FormData) {
   if (!slug) redirect('/');
 
   const { data: tournament } = await supabase
-    .from('tournaments').select('id').eq('slug', slug).maybeSingle();
+    .from('tournaments').select('id, settings').eq('slug', slug).maybeSingle();
   if (!tournament) redirect('/');
+  if (conferenceOf(tournament.settings)) redirect('/tournaments/'+slug);
 
   const { count: undrawn } = await supabase
     .from('tournament_participants')

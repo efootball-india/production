@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 const key = 'eftbl-theme';
 
 export default function ThemeSwitch() {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(true);
 
   function apply(next: boolean) {
     document.documentElement.dataset.theme = next ? 'dark' : 'light';
@@ -13,7 +13,6 @@ export default function ThemeSwitch() {
   }
 
   useEffect(() => {
-    const system = window.matchMedia('(prefers-color-scheme: dark)');
     function sync() {
       let saved;
       try {
@@ -23,15 +22,13 @@ export default function ThemeSwitch() {
         setDark(document.documentElement.dataset.theme === 'dark');
         return;
       }
-      apply(saved === 'dark' || (saved !== 'light' && system.matches));
+      apply(saved !== 'light');
     }
 
     sync();
-    system.addEventListener('change', sync);
     window.addEventListener('storage', sync);
     window.addEventListener('pageshow', sync);
     return () => {
-      system.removeEventListener('change', sync);
       window.removeEventListener('storage', sync);
       window.removeEventListener('pageshow', sync);
     };

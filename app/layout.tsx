@@ -1,24 +1,11 @@
 // PASS-10-LAYOUT (editorial theme + OG metadata + favicon)
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Archivo, JetBrains_Mono } from 'next/font/google';
+import '@fontsource-variable/archivo';
+import '@fontsource-variable/jetbrains-mono';
 import NavigationProgress from '../components/NavigationProgress';
 import AppHeader from '../components/AppHeader';
 import './globals.css';
-
-const archivo = Archivo({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800', '900'],
-  variable: '--font-archivo',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-mono',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://eftbl.in'),
@@ -75,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Resolve the preference before any page content can paint. */}
         <script dangerouslySetInnerHTML={{ __html: `

@@ -46,6 +46,8 @@
 
 @layer base {
   :root {
+    --font-archivo: 'Archivo Variable';
+    --font-mono: 'JetBrains Mono Variable';
     color-scheme: light;
     /* --- Surfaces --- */
     --bg:           48 33% 97%;   /* warm paper background */
